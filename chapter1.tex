@@ -1,0 +1,320 @@
+\documentclass[12pt,a4paper]{report}
+
+\usepackage[margin=1in,headheight=14pt,footskip=30pt]{geometry}
+\usepackage{fontspec}
+\setmainfont{Times New Roman}
+\usepackage{titlesec}
+\usepackage{setspace}
+\usepackage{enumitem}
+\usepackage{tabularx}
+\usepackage{booktabs}
+\usepackage{longtable}
+\usepackage{float}
+\usepackage{caption}
+\usepackage{ragged2e}
+\usepackage[hidelinks]{hyperref}
+\usepackage{microtype}
+
+\captionsetup{font=small,labelfont=bf,skip=4pt}
+\onehalfspacing
+\setlength{\parindent}{0pt}
+\setlength{\parskip}{4pt plus 1pt}
+\raggedbottom
+\tolerance=2000
+\emergencystretch=4em
+\hyphenpenalty=10000
+\exhyphenpenalty=10000
+\lefthyphenmin=3
+\righthyphenmin=3
+\setlength{\tabcolsep}{5pt}
+\renewcommand{\arraystretch}{1.05}
+\setlength{\intextsep}{4pt plus 1pt minus 1pt}
+\setlength{\textfloatsep}{4pt plus 1pt minus 1pt}
+\setlength{\floatsep}{4pt plus 1pt minus 1pt}
+
+\titleformat{\chapter}[block]
+  {\centering\bfseries\fontsize{16}{19}\selectfont}
+  {Chapter \thechapter:}{0.5em}{}
+\titlespacing*{\chapter}{0pt}{-20pt}{24pt}
+\titleformat{\section}
+  {\raggedright\bfseries\fontsize{14}{17}\selectfont}
+  {\thesection}{0.75em}{}
+\titlespacing*{\section}{0pt}{18pt}{8pt}
+\titleformat{\subsection}
+  {\bfseries\fontsize{12}{15}\selectfont}
+  {\thesubsection}{0.75em}{}
+\titlespacing*{\subsection}{0pt}{12pt}{6pt}
+
+\setlist[itemize]{leftmargin=1.5em,itemsep=4pt,topsep=4pt,partopsep=0pt,
+  labelindent=0pt,labelsep=0.5em}
+\setlist[enumerate]{leftmargin=1.8em,itemsep=5pt,topsep=5pt,partopsep=0pt,
+  labelindent=0pt,labelsep=0.5em,align=left}
+
+% Replace this with \cite{key} or a bibliography once reference details are supplied.
+\newcommand{\citeplaceholder}[1]{[#1]}
+
+\begin{document}
+
+\chapter{Introduction}
+
+\section{Global Burden and Clinical Significance of Respiratory Diseases}
+\label{sec:burden}
+
+Respiratory disorders constitute one of the most profound challenges to global public health, affecting the airways, pulmonary parenchyma, pleura, chest wall, neuromuscular system, and pulmonary vasculature \citeplaceholder{1}. The clinical manifestations of these disorders, ranging from cough and dyspnea to hemoptysis and chest pain, impose a substantial burden on healthcare systems worldwide. According to comprehensive epidemiological data, respiratory diseases consistently rank among the leading causes of morbidity and mortality globally, with chronic respiratory conditions and lower respiratory infections accounting for millions of fatalities annually \citeplaceholder{2}.
+
+The clinical landscape of respiratory pathology is broadly categorized into six major disease categories, each presenting unique diagnostic and therapeutic challenges:
+
+\begin{enumerate}
+    \item \textbf{Obstructive Lung Diseases:} Chronic Obstructive Pulmonary Disease (COPD) and asthma represent the most prevalent obstructive airway diseases. The Global Initiative for Chronic Obstructive Lung Disease (GOLD) reports that COPD affects over 300 million people globally, characterized by persistent respiratory symptoms and airflow limitation due to airway and/or alveolar abnormalities, usually caused by significant exposure to noxious particles or gases \citeplaceholder{3}. Similarly, the Global Initiative for Asthma (GINA) estimates that over 260 million individuals suffer from asthma, a chronic inflammatory disorder of the airways that causes recurrent episodes of wheezing, breathlessness, chest tightness, and coughing \citeplaceholder{4}.
+
+    \item \textbf{Restrictive Lung Diseases:} Conditions such as Interstitial Lung Disease (ILD) and pulmonary fibrosis present a different pathophysiological paradigm. These conditions are characterized by a reduction in lung compliance and total lung capacity, often resulting from progressive scarring (fibrosis) of the lung interstitium \citeplaceholder{5}. The prognosis for many restrictive diseases is notoriously poor, with idiopathic pulmonary fibrosis carrying a median survival of merely three to five years post-diagnosis if left untreated \citeplaceholder{6}.
+
+    \item \textbf{Infectious Lung Diseases:} Pneumonia and other respiratory infections, including COVID-19, continue to pose significant public health threats. The emergence of novel pathogens and the persistence of endemic respiratory infections necessitate rapid, accurate diagnostic tools capable of distinguishing between infectious and non-infectious etiologies \citeplaceholder{7}.
+
+    \item \textbf{Pleural Diseases:} Pleural abnormalities, including pleural effusion, pneumothorax, and pleural rub, require precise acoustic assessment. Lung auscultation can provide useful information about pleural abnormalities through the detection of adventitious sounds, changes in respiratory intensity, frequency-domain characteristics, and temporal irregularities \citeplaceholder{8}.
+
+    \item \textbf{Vascular Diseases:} Pulmonary hypertension and other cardiopulmonary vascular disorders manifest through characteristic heart sound patterns that can be detected through auscultation. These conditions require specialized equipment and expert opinion for accurate diagnosis, making automated screening systems particularly valuable \citeplaceholder{9}.
+
+    \item \textbf{Neoplastic Diseases:} Lung cancer and other thoracic neoplasms present unique acoustic signatures in cough sounds and respiratory recordings. Early detection of these conditions through automated analysis could significantly improve patient outcomes \citeplaceholder{10}.
+\end{enumerate}
+
+Clinical evaluation of respiratory disorders begins with assessment of symptoms present in the patient, followed by their past medical history, family and social history, and occupational history, which facilitates the formulation of an appropriate diagnosis \citeplaceholder{1}. However, manual interpretation of diseases depends heavily on clinician expertise and the use of clinical tools such as spirometry and imaging, which are often resource-intensive, expensive, and inaccessible in primary care settings or resource-constrained environments.
+
+\section{The Pathophysiology and Aeroacoustics of Pulmonary Sound Generation}
+\label{sec:aeroacoustics}
+
+To design an effective automated lung sound analysis system, it is imperative to understand the fundamental biomechanics and aeroacoustics of pulmonary sound generation. Lung sounds are not merely passive byproducts of breathing; they are complex acoustic signals generated by the dynamic interaction between airflow and the structural anatomy of the respiratory tract. The study of these sounds, known as respiratory acoustics, bridges the disciplines of fluid dynamics, structural mechanics, and signal processing \citeplaceholder{11}.
+
+Normal breath sounds, primarily classified as tracheal, bronchial, bronchovesicular, and vesicular sounds, are generated by turbulent flow of air in the larger, central airways (the trachea and main bronchi). This turbulent airflow generates acoustic energy, which then propagates through the lung parenchyma and the chest wall to the surface, where it is detected by a stethoscope \citeplaceholder{12}. As the acoustic waves travel through the branching airway tree and the alveolar tissue, they undergo frequency-dependent attenuation and filtering. High-frequency components are attenuated more rapidly than low-frequency components, which is why peripheral vesicular sounds are characterized by a lower pitch and a softer intensity compared to the harsh, high-pitched sounds heard over the trachea \citeplaceholder{13}.
+
+The diagnostic power of lung auscultation lies in the detection of adventitious (abnormal) sounds, which are broadly classified into continuous sounds (wheezes and rhonchi) and discontinuous sounds (crackles). The pathophysiological origins of these sounds are distinct, and their acoustic signatures provide critical clues to the underlying disease state.
+
+Wheezes are continuous, musical, or whistling sounds with a dominant frequency typically exceeding 100~Hz and a duration of at least 250 milliseconds \citeplaceholder{14}. They are predominantly heard during expiration, though they may occur during inspiration in severe cases. The generation of a wheeze is fundamentally a fluid-structure interaction phenomenon. When an airway becomes narrowed due to bronchospasm (as in asthma), mucosal edema, or the loss of elastic recoil (as in COPD), the velocity of the air passing through the constriction increases. This high-velocity airflow causes the compliant airway walls to oscillate, much like the reed of a woodwind instrument, generating a tonal acoustic signal \citeplaceholder{15}.
+
+Crackles, on the other hand, are discontinuous, explosive, non-musical sounds that typically last less than 30 milliseconds. They are acoustically described as having a sudden onset and a rapid decay, often likened to the sound of rolling hair between the fingers near the ear or the tearing of Velcro \citeplaceholder{16}. The generation of crackles is attributed to two primary mechanisms. The first is the sudden, explosive opening of closed small airways and alveoli that have collapsed during expiration due to surface tension forces or loss of surfactant (atelectasis). This ``popping'' event generates a wide-band acoustic transient, known as a fine crackle, which is highly characteristic of restrictive diseases such as ILD and pulmonary fibrosis \citeplaceholder{17}. The second mechanism involves the passage of air through larger airways that contain excess secretions or fluid, generating larger, lower-frequency acoustic bubbles known as coarse crackles, which are often associated with conditions such as pneumonia or bronchitis \citeplaceholder{18}.
+
+\section{Historical Context and Limitations of Conventional Pulmonary Auscultation}
+\label{sec:auscultation}
+
+The practice of pulmonary auscultation traces its origins back to 1816, when the French physician Ren\'{e} Th\'{e}ophile Hyacinthe Laennec invented the wooden monaural stethoscope, revolutionizing the clinical examination of the chest \citeplaceholder{19}. Laennec's invention allowed physicians to listen to the internal sounds of the body with unprecedented clarity, laying the foundation for modern physical diagnosis. Over the subsequent two centuries, the stethoscope evolved from a simple wooden tube to the binaural, acoustic stethoscope designed by George Cammann in the 1850s, which remains the iconic symbol of the medical profession today \citeplaceholder{20}.
+
+Despite its rich history and enduring symbolic value, conventional acoustic auscultation is fraught with significant limitations that compromise its diagnostic reliability:
+
+\begin{itemize}
+    \item \textbf{Subjectivity and Inter-Observer Variability:} The human auditory system is not a precise frequency analyzer; it is highly susceptible to cognitive biases, fatigue, and environmental distractions. Numerous clinical studies have demonstrated profound inter-observer and intra-observer variability in the interpretation of lung sounds, with kappa statistics frequently falling below 0.4, indicating only fair to poor agreement \citeplaceholder{21}.
+
+    \item \textbf{Dependence on Clinician Expertise:} The diagnostic accuracy of manual auscultation is heavily dependent on the clinician's level of training and experience. Studies have consistently shown that medical students and junior physicians struggle to accurately identify and classify complex lung sounds, often failing to distinguish between fine and coarse crackles or recognizing the subtle musicality of a wheeze \citeplaceholder{22}.
+
+    \item \textbf{Physical Limitations of Acoustic Stethoscopes:} Traditional stethoscopes act as low-pass filters, attenuating high-frequency sounds (such as fine crackles) while amplifying low-frequency ambient noise, such as the rustling of patient clothing or the hum of hospital equipment \citeplaceholder{23}.
+
+    \item \textbf{Decline in Auscultation Skills:} As reliance on advanced imaging and laboratory tests has grown, the time dedicated to teaching and practicing physical examination skills, including auscultation, has diminished \citeplaceholder{24}. Consequently, many clinicians lack the auditory library required to confidently interpret the subtle acoustic nuances of early-stage respiratory diseases.
+\end{itemize}
+
+These limitations underscore a critical clinical need: the transition from subjective, human-dependent auscultation to objective, standardized, and computationally rigorous analysis. The advent of digital acoustics and Computer-Aided Auscultation (CAA) systems represents the necessary evolution of Laennec's original vision, promising to eliminate human variability, enhance diagnostic sensitivity, and provide clinicians with a reliable, quantifiable decision-support tool \citeplaceholder{25}, \citeplaceholder{26}.
+
+\section{The Concept of the ``Lung Beat'' and the MBLSAF/DLBEA Framework}
+\label{sec:lung-beat}
+
+In the analytical paradigm of automated respiratory sound analysis, the fundamental unit of analysis is neither the continuous, multi-minute audio file nor an arbitrary, fixed-length slice of time. It is the ``lung beat.''
+
+A lung beat is formally defined within this research as a short, temporally localized segment of a respiratory sound recording that captures a meaningful portion of the acoustic activity generated during breathing. This specific segment is isolated to serve as the exclusive input for subsequent feature extraction (such as Log-Mel spectrogram generation) and lung-disease classification. The conceptualization of the lung beat is critical because it shifts the focus from analyzing continuous, noisy audio streams to analyzing discrete, clinically relevant acoustic events.
+
+The proposed work focuses on the Multi Branch Lung Sound Analysis Framework (MBLSAF), also referred to as the LungBeat-DLBEA (LungBeat-based Deep Learning Analysis) framework. This framework decomposes lung sound recordings into short computational lung beat units and introduces them into convolutional and temporal deep learning models. Many existing deep learning approaches process entire sound recordings, by which short-duration pathological events such as wheezes and crackles are diluted. The MBLSAF/DLBEA framework addresses this limitation through the Adaptive Respiratory Cycle Extraction (ARCE) algorithm, which identifies informative lung sound segments through candidate generation, inspiration and expiration activity detection, canonical candidate identification, feature extraction, Canonical Respiratory Cycle Scoring (CRCS), and Non-Maximum Suppression (NMS).
+
+The framework further includes classification and confidence estimation. Probability calibration is incorporated into the inference framework by using temperature scaling, and calibration quality is assessed using Negative Log Likelihood (NLL), Brier Score, and Expected Calibration Error (ECE). The proposed work focuses on six disease branches: Obstructive, Restrictive, Infectious, Pleural, Vascular, and Neoplastic. Multiple deep learning and machine learning models, including DLBEA, CNN, CNN-Attention, CNN-BiLSTM, EfficientNet-B0, ResNet18, and ResNet50, are evaluated according to individual dataset requirements.
+
+\section{Research Gaps in Existing Literature}
+\label{sec:gaps}
+
+Recent advances in deep learning have substantially improved automated respiratory sound analysis. However, several methodological challenges remain around datasets, segmentation and processing strategies, class distributions, modeling approaches, and evaluation practices. A comprehensive review of the literature reveals critical gaps that the present work seeks to address.
+
+\begin{table}[H]
+\centering
+\begingroup
+\fontsize{9}{10.5}\selectfont
+\setlength{\tabcolsep}{4pt}
+\renewcommand{\arraystretch}{1.02}
+\caption{Research gaps and considerations in the present work}
+\label{tab:research-gaps}
+\begin{tabularx}{\textwidth}{
+    >{\justifying\arraybackslash}p{0.22\textwidth}
+    >{\justifying\arraybackslash}X
+    >{\justifying\arraybackslash}X}
+\toprule
+\textbf{Research Gap} & \textbf{Evidence from Recent Literature Survey} & \textbf{Consideration in the Present Work} \\
+\midrule
+Heterogeneity in datasets and disease categories &
+Studies emphasize different datasets, disease categories, recording conditions, and task definitions \citeplaceholder{27}, \citeplaceholder{28} &
+Multiple disease cohorts are examined using a common lung beat-oriented framework covering six major categories \\ \midrule
+Variation in sound analysis units &
+Studies use event, cycle, recording, or subject-level analysis. Data splitting strategies can affect evaluation and generalization \citeplaceholder{28} &
+Lung beat-based segmentation is used with recording- or subject-level aggregation wherever applicable \\ \midrule
+Class imbalance &
+Class imbalance is one of the major challenges in sound analysis. Recent work has specifically proposed deep learning methods for imbalanced lung sounds \citeplaceholder{27}-\citeplaceholder{29} &
+Examines class-wise performance and class distributions separately for each disease cohort, including highly imbalanced cohorts \\ \midrule
+Spatial and temporal modeling &
+CNN, CNN-LSTM, and attention mechanisms continue to be investigated \citeplaceholder{28}, \citeplaceholder{30} &
+Compares different modeling paradigms for each disease category rather than proposing a single architecture as universally optimal \\ \midrule
+Generalization across datasets or conditions &
+Domain shift, recording device variability, and inconsistent data splitting are significant challenges \citeplaceholder{28}, \citeplaceholder{31} &
+Interprets performance separately by cohort and avoids treating results from different datasets as directly equivalent \\ \midrule
+Deployment-oriented interface &
+Recent work emphasizes recording-level evaluation and domain shift analysis \citeplaceholder{28}, \citeplaceholder{31} &
+Recording- or subject-level inference and probability calibration are supported by the pipeline \\
+\bottomrule
+\end{tabularx}
+\endgroup
+\end{table}
+\vspace{-4pt}
+
+The heterogeneity in datasets represents a fundamental challenge. Different studies utilize varying recording equipment, sampling rates, anatomical locations, and annotation ontologies. The ICBHI 2017 database, for instance, contains recordings from multiple stethoscopes with native sampling rates varying across devices \citeplaceholder{32}. This heterogeneity complicates direct comparison of algorithm performance and necessitates careful cohort-specific evaluation rather than universal benchmarking.
+
+Class imbalance poses another significant challenge, particularly in datasets where abnormal classes contain fewer recordings than normal classes. Various augmentation strategies have been proposed, including variational autoencoder-based synthetic lung sound generation \citeplaceholder{33}, co-tuning and stochastic normalization approaches \citeplaceholder{34}, and representation-level augmentation strategies \citeplaceholder{35}. However, the effectiveness of these methods varies across different disease categories and dataset characteristics, requiring class-aware evaluation strategies.
+
+The variation in analysis units, whether studies focus on individual acoustic events, complete respiratory cycles, entire recordings, or patient-level outcomes, fundamentally affects how performance should be interpreted. A model achieving high accuracy on segment-level classification may not generalize to recording-level or patient-level diagnosis. This distinction is critical for clinical deployment, where the ultimate goal is patient-level decision support rather than isolated segment classification.
+
+Domain shift and recording device variability present additional challenges for generalization. Models trained on data from specific stethoscopes or recording conditions may exhibit degraded performance when applied to data from different devices or clinical environments \citeplaceholder{31}. Recent studies have demonstrated substantial performance changes under domain shift, highlighting the need for robust evaluation protocols that account for these variations \citeplaceholder{36}.
+
+\section{Contributions of the Present Work}
+\label{sec:contributions}
+
+The present study makes the following methodological and experimental contributions to the field of automated respiratory sound analysis:
+
+\begin{itemize}
+    \item \textbf{Lung Beat-Based Framework:} Digital lung sounds are processed and analyzed using a lung beat-based framework that decomposes continuous respiratory recordings into short, temporally localized computational units. This approach preserves the morphological integrity of transient pathological events such as wheezes and crackles, which may be diluted when processing entire sound recordings.
+
+    \item \textbf{Multi-Disease Coverage:} The framework focuses on multiple lung disorders encompassing six major disease categories: Obstructive (asthma, COPD), Restrictive (ILD, lung fibrosis), Infectious (pneumonia, COVID-19), Pleural (pleural rub and related conditions), Vascular (pulmonary hypertension), and Neoplastic (lung cancer). This comprehensive coverage addresses the heterogeneity gap identified in existing literature.
+
+    \item \textbf{Multi-Model Evaluation:} Multiple deep learning and machine learning models, including DLBEA, CNN, CNN-Attention, CNN-BiLSTM, EfficientNet-B0, ResNet18, ResNet50, and SVM, are evaluated across different disease cohorts. Rather than proposing a single universal architecture, the framework identifies the optimal model for each disease category based on empirical performance.
+
+    \item \textbf{Class-Balanced Evaluation:} Class imbalance and class-wise performance are examined using multiple performance measures, including accuracy, precision, recall, F1-score, balanced accuracy, Matthews Correlation Coefficient (MCC), and Cohen's Kappa. This multi-metric approach provides a more comprehensive assessment than accuracy alone, particularly for imbalanced datasets.
+
+    \item \textbf{Hierarchical Prediction Aggregation:} Lung beat-level predictions are aggregated to recording-level or subject-level decisions where applicable. This hierarchical approach bridges the gap between segment-level acoustic analysis and patient-level clinical decision-making.
+
+    \item \textbf{Probability Calibration:} Probability calibration is incorporated into the inference framework using temperature scaling, and calibration quality is assessed using Negative Log Likelihood (NLL), Brier Score, and Expected Calibration Error (ECE). This ensures that the confidence estimates produced by the models are reliable and clinically meaningful.
+
+    \item \textbf{Leakage-Aware Validation:} Subject-aware or group-aware five-fold validation is employed for the neoplastic branch, and subject-level leakage checks are implemented for the restrictive branch. This rigorous validation strategy prevents data leakage and ensures that performance metrics reflect true generalization to unseen patients.
+\end{itemize}
+
+\section{Problem Statement}
+\label{sec:problem}
+
+Respiratory diseases and cardiopulmonary abnormalities constitute major health problems requiring comprehensive pulmonary assessment. Clinical examination typically requires specialized equipment and expert opinion, which may not be readily available in primary care settings or resource-constrained environments. Respiratory sounds contain rich clinical information that can support the development of automated lung disease screening systems.
+
+The primary problem addressed by this research is the development of a comprehensive lung sound analysis system capable of detecting, classifying, and providing timely diagnosis of respiratory diseases across multiple disease categories. Specifically, the system must:
+
+\begin{enumerate}
+    \item \textbf{Identify Abnormal Lung Sound Patterns:} Focus on identifying abnormal lung sound patterns such as wheezes and crackles associated with different diseases. These adventitious sounds provide critical diagnostic information about underlying pathophysiology.
+
+    \item \textbf{Distinguish Normal from Abnormal Sounds:} The automated system must be able to distinguish between normal and abnormal respiratory sounds and further classify them into specific disease categories across six major branches: Obstructive, Restrictive, Infectious, Pleural, Vascular, and Neoplastic.
+
+    \item \textbf{Compare Extracted Features with Trained Models:} The system should compare extracted acoustic features with trained deep learning models to ensure accurate prediction. This requires robust feature extraction and representation learning capabilities.
+
+    \item \textbf{Provide Performance Output for Clinical Decision Support:} A performance output or accuracy score should be displayed to assist clinicians in decision-making. This includes not only the predicted disease category but also calibrated confidence estimates that reflect the reliability of the prediction.
+
+    \item \textbf{Address Methodological Challenges:} The system must address critical methodological challenges including class imbalance, data leakage prevention through subject-level validation, domain shift robustness, and probability calibration for reliable confidence estimation.
+\end{enumerate}
+
+Existing deep learning approaches often process entire sound recordings, by which short-duration pathological events such as wheezes and crackles are diluted. The LungBeat-DLBEA framework solves this problem by making use of the Adaptive Respiratory Cycle Extraction (ARCE) algorithm, which helps in finding and extracting the most informative respiratory regions before classification and calibration. The ARCE processing steps involve detection of active regions, generating and verifying lung beats by using a Canonical Lung Beat Model, scoring them using Candidate Respiratory Cycle Score (CRCS), Smart Non-Maximum Suppression (NMS) to remove duplicate candidates, and finally producing selected lung beats for further analysis.
+
+\section{Research Objectives}
+\label{sec:objectives}
+
+The primary objective of this research is to develop and evaluate a comprehensive lung sound analysis framework for multi-class detection of diverse pulmonary diseases using lung beats. The specific objectives are as follows:
+
+\begin{enumerate}
+    \item To design and develop an efficient lung sound classification system using advanced feature extraction techniques to enhance signal representation by using Convolutional Neural Networks (CNN). This involves transforming raw respiratory audio into standardized time-frequency representations such as Log-Mel spectrograms and learning discriminative acoustic patterns through convolutional feature extraction.
+
+    \item To evaluate the performance of CNN with Support Vector Machine (SVM) and Long Short-Term Memory (LSTM) models in order to determine the most effective approach for lung sound classification. This comparative evaluation will identify the optimal modeling paradigm for each disease category, considering both spatial feature extraction (CNN) and temporal sequence modeling (LSTM/BiLSTM).
+
+    \item To compare CNN and LSTM architectures for accurate classification of lung sounds and check the performance metrics. This includes evaluating hybrid architectures such as CNN-BiLSTM that combine spatial and temporal modeling capabilities, as well as attention-enhanced models and residual networks.
+
+    \item To develop disease-specific classification branches for six major disease categories: Obstructive, Restrictive, Infectious, Pleural, Vascular, and Neoplastic. Each branch will be optimized with architectures specifically tailored to the unique acoustic signatures of that disease category.
+
+    \item To implement probability calibration using temperature scaling and assess calibration quality using Negative Log Likelihood (NLL), Brier Score, and Expected Calibration Error (ECE). This ensures that the confidence estimates produced by the models are reliable and clinically meaningful.
+
+    \item To implement subject-level and group-aware validation strategies to prevent data leakage and ensure true patient-level generalization. This includes five-fold subject-level cross-validation for the restrictive branch and group-aware evaluation for the neoplastic branch.
+
+    \item To develop patient-level late fusion mechanisms that combine probability outputs from disease-specific branches to investigate complementary prediction patterns at the patient level. This enables comprehensive diagnostic analysis rather than isolated disease-specific predictions.
+
+    \item To evaluate and compare classification performance using multiple metrics, including accuracy, precision, recall, F1-score, balanced accuracy, Matthews Correlation Coefficient, and Cohen's Kappa. This multi-metric evaluation provides a comprehensive assessment of model performance, particularly for imbalanced datasets.
+\end{enumerate}
+
+\section{Scope of the Study}
+\label{sec:scope}
+
+The scope of this research encompasses the development and evaluation of a comprehensive lung sound analysis framework covering six major disease categories.
+
+\subsection*{Disease Categories}
+\begin{itemize}
+    \item \textbf{Obstructive Lung Diseases:} Asthma, Chronic Obstructive Pulmonary Disease (COPD), and bronchial conditions.
+    \item \textbf{Restrictive Lung Diseases:} Interstitial Lung Disease (ILD) and lung fibrosis.
+    \item \textbf{Infectious Lung Diseases:} Pneumonia and COVID-19.
+    \item \textbf{Pleural Diseases:} Pleural rub and related pleural abnormalities.
+    \item \textbf{Vascular Diseases:} Pulmonary hypertension and related cardiopulmonary vascular disorders.
+    \item \textbf{Neoplastic Diseases:} Lung cancer and other thoracic neoplasms.
+\end{itemize}
+
+\subsection*{Datasets}
+The framework utilizes multiple publicly available respiratory sound datasets, including:
+\begin{itemize}
+    \item Asthma Detection Dataset (1,211 recordings) \citeplaceholder{37}
+    \item Respiratory Database@TR for COPD severity analysis (504 recordings) \citeplaceholder{38}
+    \item ICBHI 2017 Respiratory Sound Database (920 recordings) \citeplaceholder{32}
+    \item KAUH Database for lung fibrosis (112 subjects) \citeplaceholder{39}
+    \item BRACETS Repository for ILD (1,097 respiratory sounds) \citeplaceholder{40}
+    \item HLS-CMDS Heart and Lung Sounds dataset for pleural diseases (535 recordings) \citeplaceholder{41}
+    \item Pulmonary (Lungs) Sound Dataset for infectious diseases \citeplaceholder{42}
+    \item Corona Hack Respiratory Sound Dataset (CHRSD) for COVID-19 (12,564 recordings) \citeplaceholder{43}
+    \item Phonocardiogram/heart sound database for vascular diseases (102 recordings) \citeplaceholder{44}, \citeplaceholder{45}
+    \item Chest diseases using cough sounds dataset for neoplastic diseases (54 spectrograms) \citeplaceholder{46}
+\end{itemize}
+
+\subsection*{Computational Architectures}
+The deep learning investigation encompasses multiple architectures, including CNN, CNN-Attention, CNN-BiLSTM, LSTM, BiLSTM, EfficientNet-B0, ResNet18, ResNet50, DLBEA, and SVM. Each architecture is evaluated independently for each disease-specific classification task, and the best-performing model is selected as the specialist for that disease category.
+
+\subsection*{Validation Strategies}
+The evaluation methodology employs subject-level five-fold cross-validation for the restrictive branch and group-aware evaluation for the neoplastic branch to prevent data leakage and ensure true patient-level generalization. Recording-level and patient-level aggregation strategies are implemented to bridge the gap between segment-level acoustic analysis and clinical decision-making.
+
+\subsection*{Exclusions}
+\begin{itemize}
+    \item The study does not involve collection of primary clinical data from human subjects; it relies entirely on publicly available, retrospectively annotated datasets.
+    \item The framework does not incorporate multimodal physiological signals (such as ECG, PPG, or pulmonary function tests) for the core classification task, except where specifically contextualized by bimodal datasets such as BRACETS.
+    \item The research does not cover the hardware design or acoustic engineering of digital stethoscopes; it assumes the input audio is of sufficient quality for computational analysis.
+\end{itemize}
+
+\section{Significance and Clinical Implications}
+\label{sec:significance}
+
+The successful development and validation of the LungBeat-DLBEA framework hold profound significance across clinical, technical, and socio-economic domains.
+
+\textbf{Clinical Significance:} Pulmonary auscultation is a fundamental physical examination skill, yet it is highly subjective and prone to inter-observer variability. By providing an objective, standardized, and computationally rigorous analysis of lung sounds across six major disease categories, this research offers a powerful Computer-Aided Diagnosis (CAD) decision-support tool. Such a tool can assist primary care physicians, pulmonologists, and emergency medical staff in making faster, more accurate diagnostic decisions, particularly in resource-constrained environments where access to advanced imaging or specialist pulmonologists is limited.
+
+The incorporation of probability calibration ensures that confidence estimates produced by the framework are reliable and clinically meaningful. This is critical for clinical decision support, where overconfident incorrect predictions can be as harmful as underconfident correct predictions. The patient-level late fusion mechanism enables comprehensive diagnostic analysis, providing clinicians with a holistic view of the patient's respiratory health rather than isolated disease-specific predictions.
+
+\textbf{Technical Significance:} From a computational perspective, this thesis addresses critical methodological challenges in existing respiratory sound literature. The lung beat-based segmentation approach preserves the morphological integrity of transient acoustic events, overcoming the limitations of fixed-window segmentation. The disease-specific architecture selection strategy acknowledges that different pathologies require different modeling approaches, rather than forcing a single universal architecture. The rigorous subject-level and group-aware validation strategies establish new benchmarks for methodological rigor in medical audio classification, promoting reproducibility and trust in AI-driven healthcare solutions.
+
+\textbf{Socio-Economic Significance:} Respiratory diseases impose a massive global economic burden due to hospitalizations, lost productivity, and long-term care. Early and accurate diagnosis can significantly reduce these costs by preventing acute exacerbations and optimizing resource allocation. The integration of automated analysis systems into telemedicine platforms could democratize access to expert-level pulmonary diagnostics, bringing high-quality healthcare to remote, rural, and underserved populations where specialist pulmonologists are scarce.
+
+\section{Chapter Summary}
+\label{sec:summary}
+
+This chapter has provided a comprehensive introduction to the research problem, objectives, and methodological framework for automated respiratory sound analysis using the LungBeat-DLBEA (LungBeat-based Deep Learning Analysis) framework, also referred to as the Multi Branch Lung Sound Analysis Framework (MBLSAF).
+
+The chapter began by establishing the global clinical significance of respiratory diseases, which constitute one of the most profound challenges to public health worldwide. The six major disease categories, Obstructive, Restrictive, Infectious, Pleural, Vascular, and Neoplastic, were introduced, along with their clinical manifestations and diagnostic challenges. The pathophysiology and aeroacoustics of pulmonary sound generation were explained, providing the foundational understanding of how normal breath sounds and adventitious sounds (wheezes and crackles) are produced through the dynamic interaction between airflow and the respiratory anatomy.
+
+The historical context of pulmonary auscultation was reviewed, highlighting the limitations of conventional acoustic stethoscopes and manual interpretation, including subjectivity, inter-observer variability, dependence on clinician expertise, and the decline in auscultation skills among modern medical practitioners. These limitations motivated the transition toward digital acoustics and Computer-Aided Auscultation (CAA) systems, which promise to provide objective, standardized, and computationally rigorous analysis of lung sounds.
+
+The concept of the ``lung beat'' was introduced as the fundamental computational unit of the LungBeat-DLBEA framework. A lung beat is defined as a short, temporally localized segment of a respiratory sound recording that captures a meaningful portion of the acoustic activity generated during breathing. This concept addresses the limitation of existing deep learning approaches that process entire sound recordings, by which short-duration pathological events such as wheezes and crackles are diluted.
+
+A comprehensive review of research gaps in the existing literature was presented, identifying six critical challenges: heterogeneity in datasets and disease categories, variation in sound analysis units, class imbalance, spatial and temporal modeling approaches, generalization across datasets or conditions, and deployment-oriented interface requirements. The contributions of the present work were outlined, including the lung beat-based framework, multi-disease coverage across six categories, multi-model evaluation, class-balanced evaluation, hierarchical prediction aggregation, probability calibration, leakage-aware validation, and patient-level late fusion.
+
+The problem statement was formally articulated, defining the primary challenge of developing a comprehensive lung sound analysis system capable of detecting, classifying, and providing timely diagnosis of respiratory diseases across multiple disease categories. The system must identify abnormal lung sound patterns, distinguish normal from abnormal sounds, compare extracted features with trained models, provide performance output for clinical decision support, and address methodological challenges including class imbalance, data leakage prevention, and probability calibration.
+
+Eight specific research objectives were defined, encompassing the design and development of an efficient lung sound classification system using CNN, evaluation of CNN with SVM and LSTM models, comparison of CNN and LSTM architectures, development of disease-specific classification branches for six major disease categories, implementation of probability calibration using temperature scaling, implementation of subject-level and group-aware validation strategies, development of patient-level late fusion mechanisms, and evaluation and comparison of classification performance using multiple metrics.
+
+The scope of the study was carefully defined, encompassing six disease categories, multiple publicly available respiratory sound datasets, multiple computational architectures (CNN, CNN-Attention, CNN-BiLSTM, LSTM, BiLSTM, EfficientNet-B0, ResNet18, ResNet50, DLBEA, and SVM), subject-level and group-aware validation strategies, and recording-level and patient-level aggregation strategies. Exclusions were also specified, including the absence of primary clinical data collection, multimodal physiological signals (except where contextualized by bimodal datasets), and hardware design or acoustic engineering of digital stethoscopes.
+
+The clinical, technical, and socio-economic significance of the research was discussed, highlighting the potential of the LungBeat-DLBEA framework to serve as a powerful Computer-Aided Diagnosis (CAD) decision-support tool, address critical methodological challenges in existing literature, and democratize access to expert-level pulmonary diagnostics through integration into telemedicine platforms.
+
+\end{document}
