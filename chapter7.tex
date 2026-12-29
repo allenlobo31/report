@@ -1,0 +1,309 @@
+\chapter{Results and Comparative Analysis}
+
+\section{Introduction to Consolidated Results}
+
+The preceding chapters (Objectives 1, 2, and 3) detailed the experimental setup, model evaluation, and specialized analyses for six disease branches of the LungBeat-DLBEA (Multi Branch Lung Sound Analysis Framework): Obstructive, Restrictive, Infectious, Pleural, Vascular, and Neoplastic. While individual branch analyses demonstrate the performance of disease-specific specialist models, a synthesis of these results is necessary to understand the broader implications of the multi-specialist architecture.
+
+This chapter consolidates the experimental findings across all six disease categories. The analysis aims:
+\begin{enumerate}
+    \item To evaluate the rationale for disease-specific architecture selection by relating model strengths, such as CNN-BiLSTM temporal modeling and ResNet-18 feature extraction, to disease characteristics.
+    \item To assess how validation strategies, including subject-level cross-validation, group-aware evaluation, independent test evaluation, and recording-level aggregation, affect interpretation of reported performance.
+    \item To analyze class imbalance, hierarchical prediction aggregation, and patient-level late fusion in relation to the framework's potential clinical utility and generalizability.
+\end{enumerate}
+
+This synthesis considers the broader methodological context rather than relying on isolated performance metrics.
+
+\section{Cross-Disease Architectural Selection Analysis}
+
+A foundational premise of the LungBeat-DLBEA framework is that no single deep learning architecture is necessarily optimal across all respiratory and cardiopulmonary disease categories. The results across six branches show that selected specialist models vary with acoustic characteristics, dataset properties, and the task under study.
+
+\subsection{Consolidated Specialist Model Selection}
+
+Table~\ref{tab:model-selection} summarizes the selected models, their computational strengths, and the acoustic or pathophysiological features they were intended to capture.
+
+\begin{table}[H]
+\centering
+\begingroup
+\fontsize{8.5}{10}\selectfont
+\setlength{\tabcolsep}{4pt}
+\renewcommand{\arraystretch}{1.1}
+\caption{Consolidated summary of disease-specific specialist models}
+\label{tab:model-selection}
+\begin{tabularx}{\textwidth}{
+    >{\justifying\arraybackslash}p{0.15\textwidth}
+    >{\justifying\arraybackslash}p{0.19\textwidth}
+    >{\justifying\arraybackslash}p{0.29\textwidth}
+    >{\justifying\arraybackslash}X}
+\toprule
+\textbf{Disease Branch} & \textbf{Selected Specialist Model} & \textbf{Primary Computational Strength} & \textbf{Target Acoustic / Pathophysiological Features} \\
+\midrule
+Obstructive & CNN-BiLSTM & Spatial texture extraction and bidirectional temporal sequence modeling & Wheezes: continuous, musical sounds with expiratory predominance and temporal evolution. \\
+\midrule
+Restrictive / ILD & ResNet-18 & Deep hierarchical spatial feature extraction via residual skip connections & Fine crackles: transient, high-frequency sounds with subtle spatial textures. \\
+\midrule
+Infectious & CNN & Spatial feature learning from time-frequency maps in a highly imbalanced task & Pneumonia and COVID-19 signatures, with severe class imbalance. \\
+\midrule
+Pleural & ResNet-18 & Spatial texture extraction and compatibility with maximum-probability aggregation & Pleural rub: grating, creaking, transient friction sounds. \\
+\midrule
+Vascular & CNN / ResNet18 / ResNet50 / SVM & All evaluated models performed similarly on the available cohort & Pulmonary hypertension heart-sound patterns, highly separable in the evaluated cohort. \\
+\midrule
+Neoplastic & Group-aware ResNet-18 & Deep spatial feature extraction from image-domain CSI spectrograms & Lung cancer cough signatures, with group-aware subject separation. \\
+\bottomrule
+\end{tabularx}
+\endgroup
+\end{table}
+
+\subsection{Pathophysiological Interpretation of Architectural Choices}
+
+The selection of specialist models reflects the acoustic and physiological characteristics of the respective tasks.
+
+\textbf{Obstructive Diseases (CNN-BiLSTM):} Obstructive conditions such as asthma and COPD are characterized by airway narrowing, which can generate wheezes through oscillation of narrowed airway walls. The diagnostic information includes their spectral texture and temporal evolution across the respiratory cycle, often with expiratory predominance. The CNN-BiLSTM combines local time-frequency feature extraction with bidirectional temporal modeling. In the reported experiment, it achieved 86.72\% accuracy and 84.76\% balanced accuracy for the Obstructive task.
+
+\textbf{Restrictive and Pleural Diseases (ResNet-18):} Restrictive diseases such as ILD and pulmonary fibrosis, and Pleural diseases such as pleural rub, can involve brief, transient acoustic events. Fine crackles in ILD are high-frequency events lasting less than 30 milliseconds, while pleural rub produces transient friction sounds. ResNet-18 provides hierarchical spatial feature extraction through residual connections. It achieved 96.88\% accuracy and 100\% sensitivity in the reported Restrictive evaluation, and 87.23\% lung-beat accuracy in the Pleural evaluation. Recording-level Pleural aggregation was reported to improve balanced accuracy to 90.48\%.
+
+\textbf{Infectious Diseases (CNN):} The Infectious branch faced severe class imbalance, with COVID-19 samples greatly outnumbering Pneumonia and Healthy samples. The CNN was selected to learn spatial features from time-frequency representations. Macro-averaged metrics accompanied accuracy to better represent minority-class performance. Reported results include 99.95\% balanced accuracy and 93.27\% macro F1-score; the small minority-class counts require cautious interpretation.
+
+\textbf{Vascular and Neoplastic Diseases:} In the Vascular branch, CNN, ResNet18, ResNet50, and SVM all achieved 100\% accuracy on the evaluated phonocardiogram samples. This result suggests high separability in the available cohort rather than unique superiority of one architecture. For the Neoplastic branch, group-aware ResNet-18 achieved 100\% performance on the evaluated test set. Its selection reflected computational efficiency and image-domain feature extraction, while group-aware splitting reduced subject-level leakage. The small cohort still requires independent validation.
+
+\section{The Impact of Validation Strategies on Reported Performance}
+
+An important methodological contribution of the LungBeat-DLBEA framework is its use of validation strategies adapted to disease branches and datasets. The results demonstrate that evaluation protocols affect how performance should be interpreted, and that random splitting can risk inflated estimates when related samples are shared across partitions.
+
+\subsection{Subject-Level and Group-Aware Validation}
+
+A patient may contribute multiple recordings sharing subject-specific characteristics, including chest-wall properties, breathing style, stethoscope placement artifacts, and background noise. If samples from the same patient occur in both training and testing sets, a model may learn patient-specific patterns rather than generalizable disease features \citeplaceholder{83}, \citeplaceholder{84}.
+
+The framework addressed this risk through two strategies:
+\begin{enumerate}
+    \item \textbf{Five-Fold Subject-Level Cross-Validation (Restrictive Branch):} Approximately 32 independent subjects were partitioned into five folds. Recordings and ARCE-generated segments from each subject were kept within a single fold. ResNet-18 achieved 96.88\% accuracy and 100\% sensitivity under this protocol. Four folds achieved 100\% accuracy, while one achieved 87.5\% accuracy with one false positive. These results are consistent with performance on held-out subjects, though the cohort remains small.
+    \item \textbf{Group-Aware Evaluation (Neoplastic Branch):} CSI images originating from the same subject were kept within the same data partition. Group-aware ResNet-18 achieved 100\% accuracy on the evaluated test set. The dataset contains only 54 spectrograms, so larger independent evaluation is required to assess generalization.
+\end{enumerate}
+
+\subsection{The Validation Trap: Lessons from the Pleural Branch}
+
+A separate recording-level CNN-BiLSTM model for the Pleural branch achieved 100\% validation performance during training, but its accuracy on the independent test set was 83.33\%. This 16.67 percentage-point difference illustrates why validation performance alone cannot establish clinical utility:
+\begin{itemize}
+    \item \textbf{Overfitting to Validation Data:} Models may adapt to noise profiles, device characteristics, or patient demographics in the validation data.
+    \item \textbf{Insufficiency of Validation-Only Metrics:} A model that performs perfectly on validation data may perform less well on independent samples.
+    \item \textbf{Importance of Independent Testing:} A separate test set provides evidence about performance beyond data used in model selection. The reported ResNet-18 metrics (87.23\% at the lung-beat level and 90.48\% balanced accuracy at the recording level) should be interpreted in light of their evaluation protocols.
+\end{itemize}
+
+This result reinforces the need for independent, leakage-aware evaluation and careful reporting of validation and test metrics.
+
+\subsection{Academic Interpretation of 100\% Accuracy Results}
+
+The Vascular and Neoplastic branches reported 100\% accuracy across multiple models. These results require careful interpretation:
+\begin{itemize}
+    \item \textbf{Dataset Separability, Not Universal Perfection:} Equivalent 100\% results across CNN, ResNet18, ResNet50, and SVM for Vascular data suggest separability within that dataset, not universal superiority or clinical readiness.
+    \item \textbf{Cohort Size Limitations:} The Vascular evaluation used 60 samples and the Neoplastic dataset comprised 54 spectrograms. Results describe the evaluated samples and cannot establish universal clinical-level accuracy.
+    \item \textbf{External Validation:} Larger, multi-center datasets with diverse patient demographics and recording conditions are needed to assess generalization before clinical deployment.
+\end{itemize}
+
+\section{The Role of Class Imbalance and Class-Balanced Metrics}
+
+Class imbalance is a central methodological challenge across the six branches and shapes how model performance should be evaluated. Reporting class-balanced metrics alongside accuracy helps avoid overstating performance in imbalanced datasets.
+
+\subsection{Spectrum of Class Imbalance Across Branches}
+
+\begin{table}[H]
+\centering
+\begingroup
+\fontsize{8.5}{10}\selectfont
+\setlength{\tabcolsep}{4pt}
+\renewcommand{\arraystretch}{1.1}
+\caption{Class distribution and imbalance across disease branches}
+\label{tab:imbalance}
+\begin{tabularx}{\textwidth}{
+    >{\justifying\arraybackslash}p{0.17\textwidth}
+    >{\justifying\arraybackslash}p{0.33\textwidth}
+    >{\justifying\arraybackslash}p{0.17\textwidth}
+    >{\justifying\arraybackslash}X}
+\toprule
+\textbf{Disease Branch} & \textbf{Class Distribution} & \textbf{Imbalance / Cohort} & \textbf{Primary Evaluation Strategy} \\
+\midrule
+Obstructive & 525 COPD, 246 Asthma, 82 Healthy & 6.4:1 majority-to-minority & Balanced Accuracy, MCC, Cohen's Kappa. \\
+\midrule
+Restrictive / ILD & 24 ILD, 8 Healthy (subject-level) & 3:1 & Sensitivity, Specificity, Balanced Accuracy. \\
+\midrule
+Infectious & 1,849 COVID-19, 6 Pneumonia, 4 Healthy & 462:1 majority-to-minority & Macro Precision, Macro Recall, Macro F1. \\
+\midrule
+Pleural & Pleural rub versus other classes & Moderate & Balanced Accuracy and ROC-AUC. \\
+\midrule
+Vascular & Pulmonary Hypertension versus Normal & Small cohort (60 samples) & Accuracy with cautious interpretation. \\
+\midrule
+Neoplastic & 30 Lung Cancer, 24 Normal & 1.25:1 & Group-aware Accuracy, Precision, Recall. \\
+\bottomrule
+\end{tabularx}
+\endgroup
+\end{table}
+
+\subsection{The Infectious Branch: A Case Study in Severe Imbalance}
+
+The Infectious branch presents the most extreme imbalance, with COVID-19 samples reported as 99.46\% of the test set (1,849 of 1,859 samples). A classifier predicting COVID-19 for every sample would achieve 99.46\% accuracy while failing to detect Pneumonia and Healthy cases. This illustrates why accuracy alone is misleading for this task.
+
+The framework therefore reported macro-averaged metrics (Macro Precision: 93.3\%, Macro Recall: 94.4\%, Macro F1-Score: 93.27\%) and Balanced Accuracy (99.95\%). The reported class-level results were 4 of 4 Healthy samples and 5 of 6 Pneumonia samples classified correctly. The single Pneumonia sample misclassified as Healthy illustrates the difficulty of distinguishing some mild or early-stage pneumonia recordings from normal breath sounds. The small minority-class counts limit the precision of these estimates.
+
+\subsection{The Obstructive Branch: Moderate Imbalance and Balanced Metrics}
+
+The Obstructive branch contained 525 COPD, 246 Asthma, and 82 Healthy samples. Reported metrics for CNN-BiLSTM included:
+\begin{itemize}
+    \item Balanced Accuracy: 84.76\%, 1.96 percentage points below overall accuracy of 86.72\%.
+    \item Matthews Correlation Coefficient: 0.7513.
+    \item Cohen's Kappa: 0.7510.
+    \item Class-wise F1-scores: 80\% for Healthy, 80\% for Asthma, and 91.03\% for COPD.
+\end{itemize}
+
+These results indicate strong agreement and useful performance across classes in the evaluated data. Class-wise outcomes should still be interpreted alongside the class distribution and validation design.
+
+\subsection{Academic Implications of Class-Balanced Evaluation}
+
+Class-balanced evaluation has several implications:
+\begin{itemize}
+    \item \textbf{Prevention of Performance Overstatement:} Balanced Accuracy, Macro-F1, MCC, and Cohen's Kappa provide context beyond overall accuracy.
+    \item \textbf{Clinical Relevance:} Reporting minority-class performance helps assess whether less frequent conditions are being overlooked.
+    \item \textbf{Reproducibility and Trust:} Transparent reporting of class distributions and balanced metrics supports interpretation and comparison of results.
+\end{itemize}
+
+\section{Benefits of Recording-Level and Patient-Level Aggregation}
+
+The LungBeat-DLBEA framework aggregates segment-level predictions into recording-level and patient-level decisions. This provides a path from acoustic analysis units toward outputs that are more directly relevant to clinical assessment.
+
+\subsection{The Obstructive Branch: Mean Probability Aggregation}
+
+For the Obstructive branch, recording-level aggregation combined the probability distributions from all lung-beat segments in a recording using the mean:
+\begin{equation}
+    \bar{\mathbf{p}}_{\mathrm{recording}}
+    = \frac{1}{n}\sum_{i=1}^{n}\mathbf{p}_i,
+\end{equation}
+where $n$ is the number of lung-beat segments in the recording and $\mathbf{p}_i$ is the probability vector for segment $i$.
+
+Reported performance changed as follows:
+\begin{itemize}
+    \item Lung-beat level: 86.72\% accuracy and 86.80\% F1-score.
+    \item Recording level: 90.00\% accuracy and 89.33\% F1-score.
+    \item Difference: +3.28 percentage points in accuracy and +2.53 percentage points in F1-score.
+\end{itemize}
+
+Aggregation can combine evidence across multiple segments and reduce the influence of noisy or atypical segment predictions.
+
+\subsection{The Pleural Branch: Maximum Probability Aggregation}
+
+The Pleural branch evaluated three recording-level aggregation strategies, summarized in Table~\ref{tab:pleural-aggregation}.
+
+\begin{table}[H]
+\centering
+\begingroup
+\fontsize{9}{10.5}\selectfont
+\setlength{\tabcolsep}{4pt}
+\renewcommand{\arraystretch}{1.1}
+\caption{Pleural branch performance at lung-beat and recording levels}
+\label{tab:pleural-aggregation}
+\begin{tabularx}{\textwidth}{
+    >{\justifying\arraybackslash}p{0.15\textwidth}
+    >{\justifying\arraybackslash}p{0.16\textwidth}
+    >{\centering\arraybackslash}p{0.10\textwidth}
+    >{\centering\arraybackslash}p{0.14\textwidth}
+    >{\centering\arraybackslash}p{0.10\textwidth}
+    >{\centering\arraybackslash}X}
+\toprule
+\textbf{Aggregation Level} & \textbf{Method} & \textbf{Accuracy} & \textbf{Balanced Accuracy} & \textbf{ROC-AUC} & \textbf{Sensitivity (Pleural)} \\
+\midrule
+Lung-beat level & ResNet18 & 87.23\% & 78.33\% & N/A & 87.23\% \\
+\midrule
+Recording level & Mean probability & 90.00\% & N/A & N/A & N/A \\
+\midrule
+Recording level & Majority voting & 90.00\% & N/A & N/A & N/A \\
+\midrule
+Recording level & Maximum probability & N/A & 90.48\% & 95.77\% & 100\% \\
+\bottomrule
+\end{tabularx}
+\endgroup
+\end{table}
+
+Maximum-probability aggregation may capture a distinctive pleural rub within an individual lung beat that could be diluted by mean aggregation. In the reported evaluation, balanced accuracy increased from 78.33\% at the lung-beat level to 90.48\% at the recording level. The reported 100\% sensitivity applies to the evaluated cohort and should not be generalized without further validation.
+
+\subsection{Clinical Rationale for Hierarchical Aggregation}
+
+Hierarchical aggregation has a clinical rationale:
+\begin{itemize}
+    \item Clinicians integrate information across multiple breaths rather than making decisions from one isolated sound.
+    \item Recordings may contain transient artifacts such as coughs, movement, or ambient noise. Aggregation can reduce the influence of individual outlying segments.
+    \item Patient-level decisions require stable outputs across segments from the same patient.
+\end{itemize}
+
+The framework uses aggregation strategies according to disease category and dataset characteristics.
+
+\section{Insights from Patient-Level Late Fusion}
+
+The patient-level late-fusion mechanism provides a multi-dimensional view of outputs from disease-specific branches. Its exploratory nature and limitations are discussed in Chapter 6.
+
+\subsection{The Three Patient Clusters}
+
+The patient-level scatter plot (Figure~\ref{fig:patient-late-fusion}) illustrates confidence scores from the Obstructive and Restrictive branches. Three patterns are considered:
+\begin{enumerate}
+    \item \textbf{Cases Dominated by the Obstructive Branch:} Higher Obstructive confidence and lower Restrictive confidence. These outputs may correspond to recordings with stronger wheeze-related features, but require clinical labels for confirmation.
+    \item \textbf{Cases Dominated by the Restrictive Branch:} Higher Restrictive confidence and lower Obstructive confidence. These may correspond to stronger crackle-related features, again requiring independent clinical verification.
+    \item \textbf{Cases with Higher Confidence from Both Branches:} These may reflect comorbid conditions, overlapping acoustic signatures, or ambiguous recordings. The scatter plot alone cannot distinguish among these explanations.
+\end{enumerate}
+
+\subsection{Clinical Value of a Multi-Dimensional Diagnostic View}
+
+Late fusion may offer a comprehensive display of branch-specific outputs, support investigation of possible comorbidities, provide a way to monitor shifts in branch confidence over time, and represent atypical cases without forcing them into a single label. These are potential uses, not validated clinical benefits; further evaluation against clinical outcomes is required.
+
+\subsection{Acknowledgment of Limitations}
+
+The framework treats fusion as exploratory patient-level analysis because the overlap cohort is limited and ground-truth labels for fused predictions are unavailable. The plotted values are model confidence scores, not independently validated clinical probabilities. The analysis is hypothesis-generating and does not establish clinical utility.
+
+\section{Comprehensive Summary of Consolidated Results}
+
+The consolidated analysis across six disease branches summarizes the framework's selected models, reported metrics, validation strategies, and aggregation methods in Table~\ref{tab:final-summary}.
+
+\begin{table}[H]
+\centering
+\begingroup
+\fontsize{7.5}{9}\selectfont
+\setlength{\tabcolsep}{3pt}
+\renewcommand{\arraystretch}{1.08}
+\caption{Final comprehensive summary of disease-specific results}
+\label{tab:final-summary}
+\begin{tabularx}{\textwidth}{
+    >{\justifying\arraybackslash}p{0.12\textwidth}
+    >{\justifying\arraybackslash}p{0.14\textwidth}
+    >{\justifying\arraybackslash}p{0.12\textwidth}
+    >{\justifying\arraybackslash}p{0.11\textwidth}
+    >{\justifying\arraybackslash}p{0.12\textwidth}
+    >{\justifying\arraybackslash}p{0.15\textwidth}
+    >{\justifying\arraybackslash}X}
+\toprule
+\textbf{Disease Branch} & \textbf{Specialist Model} & \textbf{Key Accuracy Metric} & \textbf{Balanced Metric} & \textbf{Sensitivity} & \textbf{Validation Strategy} & \textbf{Aggregation} \\
+\midrule
+Obstructive & CNN-BiLSTM & 86.72\% (lung-beat); 90.00\% (recording) & 84.76\% Balanced Accuracy & 86.72\% (macro) & Recording-level evaluation & Mean probability \\
+\midrule
+Restrictive / ILD & ResNet-18 & 96.88\% & 93.75\% Balanced Accuracy & 100\% & Five-fold subject-level CV & Subject-level \\
+\midrule
+Infectious & CNN & 99.95\% Balanced Accuracy & 93.27\% Macro-F1 & 94.4\% (macro) & Class-balanced evaluation & Not reported \\
+\midrule
+Pleural & ResNet-18 & 87.23\% (lung-beat); 90.48\% (recording) & 90.48\% Balanced Accuracy & 100\% (Pleural) & Independent test evaluation & Maximum probability \\
+\midrule
+Vascular & CNN / ResNet18 / ResNet50 / SVM & 100\% (all evaluated models) & Not reported & Not reported & Small-cohort evaluation & Not reported \\
+\midrule
+Neoplastic & Group-aware ResNet-18 & 100\% & 100\% F1 & 100\% & Group-aware evaluation & Not reported \\
+\bottomrule
+\end{tabularx}
+\endgroup
+\end{table}
+
+\subsection{Key Validated Principles}
+
+The consolidated results support several principles, subject to the limitations of the evaluated datasets:
+\begin{itemize}
+    \item \textbf{No Universal Optimal Architecture:} Different models were selected for different tasks: CNN-BiLSTM for Obstructive, ResNet-18 for Restrictive and Pleural, CNN for Infectious, and group-aware ResNet-18 for Neoplastic. Vascular models had equivalent reported accuracy on the available cohort.
+    \item \textbf{Validation Strategy Matters:} Subject-level cross-validation, group-aware evaluation, and independent test evaluation address different data-splitting risks and must be reported with the metrics.
+    \item \textbf{Class-Balanced Metrics Are Essential:} Balanced Accuracy, Macro-F1, MCC, and Cohen's Kappa provide context that overall accuracy alone cannot provide, particularly for the Infectious branch.
+    \item \textbf{Aggregation Can Improve Reported Metrics:} Recording-level aggregation was associated with +3.28 percentage points in Obstructive accuracy. Pleural balanced accuracy was reported as increasing by 12.15 percentage points, from 78.33\% at the lung-beat level to 90.48\% with maximum-probability aggregation.
+    \item \textbf{Late Fusion Provides a Multi-Branch View:} The exploratory fusion analysis demonstrates a way to display multi-branch outputs while acknowledging the absence of ground-truth fusion labels and independent validation.
+\end{itemize}
+
+\subsection{Transition to Conclusion}
+
+The consolidated results present the LungBeat-DLBEA framework as a multi-specialist approach to automated respiratory sound analysis across six disease categories. Disease-specific model selection, adaptive validation, class-balanced evaluation, hierarchical aggregation, and exploratory patient-level fusion address several methodological challenges identified in the literature. These findings remain bounded by the datasets and evaluation conditions used; further external validation is needed before conclusions about clinical readiness can be made.
