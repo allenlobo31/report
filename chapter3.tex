@@ -1,0 +1,427 @@
+\chapter{Methodology}
+
+\section{Introduction to the Methodology}
+
+The transition from theoretical foundations to a robust, clinically viable computational framework requires a meticulously designed methodology. This chapter details the architectural design, algorithmic implementations, and evaluation protocols of the proposed LungBeat-DLBEA framework, also referred to as the Multi Branch Lung Sound Analysis Framework (MBLSAF). The methodology is structured to address the critical research gaps identified in Chapter 2, specifically the dilution of short-duration pathological events in continuous recordings, the heterogeneity of disease-specific acoustic signatures, and the need for calibrated confidence estimates in clinical decision support.
+
+The proposed framework departs from the conventional paradigm of applying a single, universal model to all respiratory sounds. Instead, it employs a multi-specialist deep learning architecture that decomposes the analysis into distinct disease-specific branches. The methodology is divided into four primary stages: (A) Acoustic Preprocessing and Adaptive Segmentation, (B) Time-Frequency Representation, (C) Disease-Specific Classification and Specialist Selection, and (D) Probability Calibration and Patient-Level Late Fusion.
+
+\section{Overview of the LungBeat-DLBEA / MBLSAF Architecture}
+
+The LungBeat-DLBEA framework is engineered as a dual-pathway, multi-specialist system designed to analyze respiratory acoustic signals and cardiopulmonary image data. The architecture is bifurcated into an Acoustic Pathway and an Image Pathway, ensuring that each modality is processed using appropriate computational techniques.
+
+\textbf{Acoustic Pathway:} This pathway processes continuous respiratory audio recordings (WAV files). The audio signals undergo disease-specific resampling and normalization. Subsequently, the Adaptive Respiratory Cycle Extraction (ARCE) module identifies informative respiratory regions, isolating morphologically intact ``lung beats.'' These segments are transformed into disease-specific time-frequency representations, primarily Log-Mel spectrograms, and fed into independent, disease-specific classifiers.
+
+\textbf{Image Pathway:} This pathway is dedicated to the Neoplastic disease branch, which utilizes cough sound spectrogram (CSI) images. It applies specialized image preprocessing techniques and employs a ResNet-based specialist model to extract deep spatial features for lung cancer classification.
+
+The resulting representations from both pathways are introduced into independent disease-specific classifiers rather than a single universal model. Multiple deep learning and machine learning models, including CNN, CNN-Attention, CNN-BiLSTM, LSTM, BiLSTM, ResNet18, ResNet50, and SVM, are evaluated independently for each disease-specific classification task. The best-performing model for each disease is selected as the corresponding specialist for the final unified inference framework.
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=\textwidth,height=0.76\textheight,keepaspectratio]{Image/3_1.png}
+\caption{Overall workflow of the proposed LungBeat-DLBEA architecture, illustrating dual-pathway processing (acoustic and image) and the multi-specialist inference framework.}
+\label{fig:overall-architecture}
+\end{figure}
+
+\section{Stage A: Acoustic Preprocessing and ARCE Segmentation}
+
+The foundational integrity of the framework relies on the precise isolation of diagnostically informative respiratory regions. Processing entire sound recordings often dilutes short-duration pathological events such as wheezes and crackles. To address this, Stage A employs the ARCE algorithm to extract representative and non-redundant respiratory cycles.
+
+\subsection{Audio Ingestion and Standardization}
+
+The input to the acoustic pathway consists of respiratory WAV audio files and associated recording metadata.
+
+\textbf{Inspection and Resampling:} The system first inspects the audio to verify waveform integrity, sample rate, channel configuration, and duration. To ensure consistent temporal resolution for adaptive segmentation, the audio is resampled to a target rate, for example 16 kHz, using interpolation and digital filtering. This process increases the sample count without altering duration, providing the ARCE algorithm with sufficient temporal granularity.
+
+\textbf{Normalization:} The resampled audio is normalized to ensure consistent waveform amplitude, preparing it for adaptive segmentation.
+
+\subsection{The ARCE Algorithm}
+
+The ARCE module identifies informative lung sound segments through a multi-stage cascade. Unlike fixed-window segmentation, ARCE dynamically adapts to the acoustic energy and morphological profile of the waveform. The processing steps are formalized in Algorithm~\ref{alg:arce}.
+
+\refstepcounter{algorithm}
+\textbf{Algorithm \thealgorithm: ARCE Segmentation Pipeline}
+\label{alg:arce}
+
+\textbf{Input:} Resampled and normalized audio signal $x[n]$.
+
+\textbf{Output:} Selected lung-beat segments $\mathcal{B}$.
+
+\begin{enumerate}
+    \item \textbf{Candidate Proposal:} Generate initial overlapping candidate windows across the continuous audio recording using a multi-scale approach, for example a 0.5-second initial hop, to ensure broad coverage.
+    \item \textbf{CLBM Verification:} Verify candidate segments against a Canonical Lung Beat Model (CLBM). The CLBM is a learned classifier, such as a scikit-learn model using a decision function over hand-crafted features, that filters out non-respiratory artifacts and silence.
+    \item \textbf{Activity Detection and Region Merging:} Detect active acoustic regions based on energy thresholds. Neighboring active regions separated by short gaps, such as brief pauses between inspiration and expiration, are combined into a continuous active region to preserve the integrity of the respiratory cycle.
+    \item \textbf{Adaptive Candidate Generation:} Generate extra candidate windows centered around detected and merged active regions, ensuring coverage of clinically relevant sounds while ignoring silent intervals.
+    \item \textbf{Acoustic Feature Extraction:} Calculate descriptive acoustic features from each candidate, including temporal, statistical, and spectral features, and the means and standard deviations of 13 Mel-Frequency Cepstral Coefficients (MFCCs).
+    \item \textbf{Canonical Respiratory Cycle Scoring (CRCS):} Score each candidate using Gaussian similarity to a stored canonical respiratory reference profile. Average the scores within feature groups to rank candidates by diagnostic quality.
+    \item \textbf{Smart Non-Maximum Suppression (NMS):} Remove redundant, highly overlapping lower-scoring candidates. Calculate overlap relative to the shorter interval, using a threshold of 0.5, and retain representative, distinct lung-beat segments.
+\end{enumerate}
+\begin{figure}[H]
+\centering
+\includegraphics[width=\textwidth,height=0.70\textheight,keepaspectratio]{Image/3_2.png}
+\caption{Detailed algorithmic flow of the ARCE process, demonstrating the systematic reduction of raw audio into finalized, non-redundant lung-beat segments.}
+\label{fig:arce-process}
+\end{figure}
+
+\section{Stage B: Time-Frequency Representation}
+
+Deep learning models require structured, grid-like input data to capture the complex, simultaneous frequency and temporal dynamics of lung sounds. Stage B converts the selected one-dimensional lung-beat segments into standardized two-dimensional time-frequency features.
+
+\subsection{Log-Mel Spectrogram Generation}
+
+The processing steps in Stage B are tailored to the acoustic characteristics of each disease category:
+
+\begin{itemize}
+    \item \textbf{Mel Filter Bank:} The audio segment is passed through a Mel filter bank, which groups frequency information into perceptually relevant Mel bands and calculates the energy in each band.
+    \item \textbf{Log Scaling:} The calculated energy values undergo logarithmic compression. This ensures that both strong components, such as loud wheezes, and weak components, such as fine crackles, are represented in the feature map.
+    \item \textbf{Output:} The result is a two-dimensional Log-Mel spectrogram, producing a time-frequency representation of the audio.
+\end{itemize}
+
+\subsection{Disease-Specific Spectrogram Configurations}
+
+A critical methodological innovation of the LungBeat-DLBEA framework is the recognition that different disease categories require different time-frequency resolutions. For instance, high-frequency transients of restrictive crackles demand a different FFT size and hop length compared with the continuous, lower-frequency harmonics of obstructive wheezes. Therefore, the audio is transformed into disease-specific Log-Mel spectrograms, with parameters optimized for each branch.
+
+\begin{table}[H]
+\centering
+\begingroup
+\fontsize{8.5}{10}\selectfont
+\setlength{\tabcolsep}{3pt}
+\renewcommand{\arraystretch}{1.12}
+\caption{Disease-specific spectrogram configurations}
+\label{tab:spectrogram-config}
+\begin{tabularx}{\textwidth}{
+    >{\raggedright\arraybackslash}p{0.17\textwidth}
+    >{\centering\arraybackslash}p{0.12\textwidth}
+    >{\centering\arraybackslash}p{0.09\textwidth}
+    >{\centering\arraybackslash}p{0.09\textwidth}
+    >{\centering\arraybackslash}p{0.08\textwidth}
+    >{\centering\arraybackslash}p{0.15\textwidth}
+    >{\centering\arraybackslash}X}
+\toprule
+\textbf{Disease Branch} & \textbf{Sampling Freq. (Hz)} & \textbf{FFT Size} & \textbf{Hop Length} & \textbf{Mel Bands} & \textbf{Frequency Range (Hz)} & \textbf{Input Dimensions} \\
+\midrule
+Obstructive & 16,000 & 1,024 & 512 & 128 & 50--2,000 & $1 \times 128 \times T$ \\
+\midrule
+Restrictive / ILD & 16,000 & 2,048 & 512 & 64 & 50--4,000 & $1 \times 64 \times T$ \\
+\midrule
+Infectious & 22,050 & 1,024 & 512 & 128 & 20--8,000 & $1 \times 128 \times T$ \\
+\midrule
+Pleural & 16,000 & 1,024 & 512 & 128 & 50--2,000 & $1 \times 128 \times T$ \\
+\midrule
+Vascular & 2,000 (native) & 512 & 256 & 64 & 20--1,000 & $1 \times 64 \times T$ \\
+\midrule
+Neoplastic (image) & N/A (CSI images) & N/A & N/A & N/A & N/A & CSI image input \\
+\bottomrule
+\end{tabularx}
+\endgroup
+\end{table}
+
+\textbf{Note:} $T$ represents the variable number of time frames, depending on lung-beat duration. The Neoplastic branch utilizes pre-generated CSI (Cough Sound Image) spectrograms rather than raw audio. The single-channel input dimensions above are expressed as channel $\times$ Mel bands $\times$ time frames.
+
+\section{Stage C: Disease-Specific Classification and Specialist Selection}
+
+The core of the LungBeat-DLBEA framework is its multi-specialist classification strategy. Rather than forcing a single architecture to learn potentially conflicting feature requirements across all six disease categories, the framework evaluates multiple models independently for each disease-specific task.
+
+\subsection{Model Evaluation Strategy}
+
+For each disease branch, a diverse portfolio of deep learning and machine learning models is trained and evaluated:
+
+\begin{itemize}
+    \item \textbf{CNN (Convolutional Neural Network):} Learns local time-frequency spatial textures.
+    \item \textbf{CNN-Attention:} Incorporates efficient channel attention modules to focus on diagnostically relevant time-frequency regions.
+    \item \textbf{CNN-BiLSTM:} Combines spatial feature extraction by CNN with bidirectional temporal sequence modeling by BiLSTM.
+    \item \textbf{LSTM / BiLSTM:} Uses standalone recurrent networks to capture long-range temporal dependencies.
+    \item \textbf{ResNet18 / ResNet50:} Uses deep residual networks to extract hierarchical representations, particularly for subtle acoustic textures.
+    \item \textbf{SVM (Support Vector Machine):} Evaluated as a robust baseline, particularly for small datasets or as a classifier on top of deep features.
+\end{itemize}
+
+\subsection{Specialist Selection Criterion}
+
+The models are evaluated using a comprehensive suite of metrics, including Accuracy, Precision, Recall, F1-Score, and Balanced Accuracy. Crucially, specialist selection is not based solely on overall accuracy, which can be misleading in imbalanced datasets. Instead, model selection considers class-balanced metrics, such as Macro-F1 and Balanced Accuracy, and dataset-specific factors, such as class imbalance and evaluation cohort size.
+
+The model demonstrating the best overall performance for a specific disease is selected as the corresponding specialist. These selected specialists are then integrated into the unified multi-specialist inference application.
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=\textwidth,height=0.72\textheight,keepaspectratio]{Image/3_3.png}
+\caption{Consolidated disease-wise comparative performance of evaluated models, illustrating selection of the optimal specialist architecture for each disease category.}
+\label{fig:model-comparison}
+\end{figure}
+
+\section{Disease-Specific Specialist Architectures}
+
+The LungBeat-DLBEA framework employs a multi-specialist architecture, where each disease branch is served by a dedicated deep learning model optimized for the acoustic characteristics of that disease category. This section details the specialist models selected for the six disease branches.
+
+\subsection{Obstructive Branch: CNN-BiLSTM Architecture}
+
+The Obstructive branch addresses multi-class classification of Healthy, Asthma, and COPD. Obstructive diseases are characterized by airflow limitation and wheezes, which possess distinct spatial textures (frequency harmonics) and temporal evolution (expiratory predominance). The hybrid CNN-BiLSTM architecture was selected as the specialist for this branch, achieving test accuracy of 86.72\% with balanced accuracy of 84.76\% \citeplaceholder{75}.
+
+\textbf{Convolutional Neural Network (CNN) Component:} The CNN acts as a spatial and time-frequency feature extractor, learning local acoustic patterns from the Log-Mel spectrogram. The architecture is configured as follows:
+
+\begin{itemize}
+    \item \textbf{Conv2D Layers:} The network applies filters of size $3 \times 3$ to the spectrogram. The channel progression is strictly defined as $1 \rightarrow 32 \rightarrow 64 \rightarrow 128$. This hierarchical expansion enables learning increasingly complex acoustic textures:
+    \begin{itemize}
+        \item Layer 1 ($1 \rightarrow 32$): Learns basic edge-like patterns and simple frequency transitions.
+        \item Layer 2 ($32 \rightarrow 64$): Captures more complex spectral textures characteristic of wheezes.
+        \item Layer 3 ($64 \rightarrow 128$): Extracts high-level disease-discriminative features.
+    \end{itemize}
+    \item \textbf{Padding = 1:} A padding of one pixel is added around the feature map edges. For a $3 \times 3$ kernel and stride 1, the output height is
+    \begin{equation}
+        H_{\mathrm{out}} = \left\lfloor \frac{H + 2p - k}{s} \right\rfloor + 1 = H,
+    \end{equation}
+    where $H$ is input height, $p=1$ is padding, $k=3$ is kernel size, and $s=1$ is stride. The same relation applies to width.
+    \item \textbf{BatchNorm2D:} Normalizes activations of each output channel to stabilize and accelerate training by reducing internal covariate shift \citeplaceholder{76}.
+    \item \textbf{ReLU Activation:} The Rectified Linear Unit introduces non-linearity:
+    \begin{equation}
+        \operatorname{ReLU}(x) = \max(0,x).
+    \end{equation}
+    \item \textbf{MaxPool2D(2):} Uses a $2 \times 2$ window to retain the maximum value, reducing the feature map's spatial dimensions by half. This provides translation invariance and reduces computational cost.
+\end{itemize}
+
+\textbf{Bidirectional Long Short-Term Memory (BiLSTM) Component:} Following CNN feature extraction, spatial feature maps are reshaped into a sequence and fed into a BiLSTM to capture temporal dependencies. The LSTM gate computations are:
+\begin{align}
+    f_t &= \sigma\!\left(W_f [h_{t-1},x_t] + b_f\right),\\
+    i_t &= \sigma\!\left(W_i [h_{t-1},x_t] + b_i\right),\\
+    \widetilde{C}_t &= \tanh\!\left(W_C [h_{t-1},x_t] + b_C\right),\\
+    C_t &= f_t \odot C_{t-1} + i_t \odot \widetilde{C}_t,\\
+    o_t &= \sigma\!\left(W_o [h_{t-1},x_t] + b_o\right),\\
+    h_t &= o_t \odot \tanh(C_t),
+\end{align}
+where $\sigma$ is the sigmoid function, $W$ terms are weight matrices, $b$ terms are bias vectors, $h_t$ is the hidden state, $C_t$ is the cell state, and $x_t$ is the input at time step $t$.
+
+\textbf{Bidirectional Processing:} The BiLSTM processes the sequence in forward and backward directions, then concatenates the hidden states:
+\begin{equation}
+    h_t^{\mathrm{BiLSTM}} =
+    \left[\overrightarrow{h_t};\overleftarrow{h_t}\right].
+\end{equation}
+This bidirectional processing captures the temporal evolution of wheezes across inspiratory and expiratory phases of the respiratory cycle.
+
+\textbf{Classification Layer:} The concatenated BiLSTM outputs are passed through a fully connected layer to produce class logits for Healthy, Asthma, and COPD. During inference, softmax converts the logits into probabilities:
+\begin{equation}
+    P(y=k \mid x) = \frac{\exp(z_k)}{\sum_{j=1}^{K}\exp(z_j)}.
+\end{equation}
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=\textwidth,height=0.76\textheight,keepaspectratio]{Image/3_4.png}
+\caption{Detailed architecture of the CNN-BiLSTM specialist model for the Obstructive branch, illustrating the integration of spatial feature extraction (CNN) with bidirectional temporal modeling (BiLSTM) for classification of Healthy, Asthma, and COPD.}
+\label{fig:cnn-bilstm}
+\end{figure}
+
+\subsection{Restrictive / ILD Branch: ResNet-18 Architecture}
+
+The Restrictive branch performs binary classification between Healthy (label 0) and Interstitial Lung Disease (label 1). Restrictive diseases are characterized by fine, end-inspiratory crackles (Velcro-like sounds), which are brief, transient, and contain high-frequency components. ResNet-18 was selected as the specialist, achieving 96.88\% accuracy with 100\% sensitivity under five-fold subject-level validation \citeplaceholder{75}.
+
+\textbf{Input Layer:} The input is a single-channel Log-Mel spectrogram of shape $1 \times 64 \times 126$, with the batch dimension omitted, representing 1 channel, 64 Mel frequency bands, and 126 time frames.
+
+\textbf{Stem (Initial Feature Extraction):}
+\begin{itemize}
+    \item Conv2D: 1 to 64 filters, $7 \times 7$ kernel, stride 2, padding 3.
+    \item BatchNorm2D(64), ReLU, then MaxPool2D($3 \times 3$, stride 2, padding 1).
+\end{itemize}
+This stem extracts early low-level patterns and significantly reduces spatial dimensions.
+
+\textbf{Residual Stages:} The core of ResNet-18 consists of four residual stages, totaling eight BasicBlocks:
+\begin{itemize}
+    \item Layer 1: 2 BasicBlocks, 64 channels.
+    \item Layer 2: 2 BasicBlocks, 128 channels.
+    \item Layer 3: 2 BasicBlocks, 256 channels.
+    \item Layer 4: 2 BasicBlocks, 512 channels.
+\end{itemize}
+
+\textbf{Inside One BasicBlock:} Each BasicBlock contains two $3 \times 3$ convolution layers. The input shortcut is added to the block output, followed by a final ReLU:
+\begin{equation}
+    y = \operatorname{ReLU}\!\left(F(x) + x\right),
+\end{equation}
+where $F(x)$ represents the residual transformation learned by the convolutional layers. If dimensions or channel counts change between layers, such as when transitioning from Layer 1 to Layer 2, a $1 \times 1$ projection convolution aligns the shortcut dimensions:
+\begin{equation}
+    y = \operatorname{ReLU}\!\left(F(x) + W_s x\right),
+\end{equation}
+where $W_s$ is the projection matrix. These residual or skip connections mitigate the vanishing gradient problem and enable training of deeper networks.
+
+\textbf{Output Layer:}
+\begin{itemize}
+    \item Adaptive Average Pooling reduces spatial dimensions to $1 \times 1$.
+    \item Flatten converts 512 channels into a 512-dimensional feature vector.
+    \item A linear layer maps 512 features to 2 logits (Healthy and ILD).
+\end{itemize}
+During training, CrossEntropyLoss consumes the raw logits directly. During inference, softmax converts logits to class probabilities.
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=\textwidth,height=0.76\textheight,keepaspectratio]{Image/3_5.png}
+\caption{Architectural diagram of the ResNet-18 specialist model for the Restrictive/ILD branch, illustrating residual skip connections for deep feature extraction of subtle, high-frequency crackle textures.}
+\label{fig:resnet18}
+\end{figure}
+
+\subsection{Infectious Branch: CNN Architecture}
+
+The Infectious branch addresses classification of Healthy, Pneumonia, and COVID-19. Given the highly imbalanced nature of the dataset, with COVID-19 comprising the overwhelming majority of samples, a standard CNN architecture was selected as the specialist, achieving 99.95\% balanced accuracy with a macro F1-score of 93.27\% \citeplaceholder{75}.
+
+The CNN architecture follows a configuration similar to the Obstructive branch, with dataset-specific hyperparameters optimized for infectious disease spectrograms. The model demonstrates strong class discrimination, with ROC analysis yielding AUC values of 1.000 for all three classes.
+
+\subsection{Pleural Branch: ResNet-18 Architecture}
+
+The Pleural branch classifies pleural rub and related pleural abnormalities. ResNet-18 was selected as the specialist, achieving 87.23\% accuracy with 88.55\% precision and 87.23\% recall at the lung-beat level \citeplaceholder{75}.
+
+The architecture mirrors the ResNet-18 configuration used in the Restrictive branch, with input dimensions and hyperparameters optimized for pleural disease spectrograms. Recording-level aggregation further improved performance, with maximum probability aggregation achieving 90.48\% balanced accuracy and 95.77\% ROC-AUC, with 100\% sensitivity for the pleural class.
+
+\subsection{Vascular Branch: Multi-Model Evaluation}
+
+The Vascular branch addresses pulmonary hypertension classification using phonocardiogram (heart sound) recordings. Given the relatively small dataset (60 samples), multiple models were evaluated: CNN, ResNet18, ResNet50, and SVM. All four models achieved 100\% accuracy on the evaluated test set \citeplaceholder{75}.
+
+This result indicates that the evaluated vascular classes were highly separable in the available dataset rather than demonstrating universal superiority of any single architecture. The 100\% performance should be interpreted as performance on the evaluated cohort, not evidence of universal clinical-level accuracy. Independent validation on larger datasets is required before generalization can be established.
+
+\subsection{Neoplastic Branch: Group-Aware ResNet-18}
+
+The Neoplastic branch classifies lung cancer using cough sound spectrogram (CSI) images. This branch operates on the image pathway rather than the acoustic pathway. Group-aware ResNet18 was selected as the specialist, achieving 100\% accuracy, precision, recall, and F1-score under group-aware evaluation \citeplaceholder{75}.
+
+Group-aware evaluation ensures that samples from the same subject are not distributed across different data partitions, preventing subject-level data leakage. Since the neoplastic dataset is relatively small (30 lung cancer spectrograms and 24 normal), the observed 100\% performance should be interpreted as performance on the evaluated group-aware test set, not as evidence of universal clinical-level accuracy.
+
+\section{Probability Calibration Methodology}
+
+While deep learning models have achieved impressive classification accuracy, their confidence estimates are often poorly calibrated. A predicted probability of 0.8 does not necessarily correspond to an 80\% chance of correctness. In clinical decision support, poorly calibrated confidence estimates can be as harmful as inaccurate predictions. The LungBeat-DLBEA framework incorporates probability calibration as an integral component of the inference pipeline.
+
+\subsection{Temperature Scaling}
+
+Temperature scaling is a post-hoc calibration method that introduces a single learnable parameter, $T$, to scale logits before applying the softmax function \citeplaceholder{77}. Given model logits $\mathbf{z}=(z_1,\ldots,z_K)$ for $K$ classes, the calibrated probability for class $k$ is
+\begin{equation}
+    \hat{p}_k =
+    \operatorname{softmax}\!\left(\frac{\mathbf{z}}{T}\right)_k
+    = \frac{\exp(z_k/T)}{\sum_{j=1}^{K}\exp(z_j/T)}.
+\end{equation}
+When $T>1$, the softmax output becomes softer and more uniform, reducing overconfidence. When $0<T<1$, the output becomes sharper, increasing confidence. The temperature parameter is learned on a held-out calibration set by minimizing the negative log-likelihood (NLL) loss.
+
+Temperature scaling is attractive for the LungBeat-DLBEA framework because it requires learning only one parameter, can be applied to any model that produces logits regardless of architecture, and has been effective for calibrating deep neural networks across domains. In the framework, temperature scaling is applied independently to each disease-specific specialist branch.
+
+\subsection{Calibration Quality Metrics}
+
+Three complementary metrics are employed to assess calibration quality:
+
+\begin{enumerate}
+    \item \textbf{Negative Log-Likelihood (NLL):} For a dataset with $N$ samples, NLL measures the negative logarithm of the predicted probability assigned to the true class:
+    \begin{equation}
+        \operatorname{NLL}
+        = -\frac{1}{N}\sum_{i=1}^{N}\log \hat{p}_{i,y_i}.
+    \end{equation}
+    Lower NLL indicates better probabilistic predictions. It penalizes overconfidence in incorrect predictions and underconfidence in correct predictions.
+
+    \item \textbf{Brier Score:} For a multi-class classification problem with $K$ classes, the Brier Score measures the mean squared difference between predicted probabilities and actual outcomes:
+    \begin{equation}
+        \operatorname{Brier}
+        = \frac{1}{N}\sum_{i=1}^{N}\sum_{k=1}^{K}
+        \left(\hat{p}_{i,k}-\mathbb{1}[y_i=k]\right)^2.
+    \end{equation}
+    Here, $\mathbb{1}[y_i=k]$ equals 1 if the true class is $k$ and 0 otherwise. Lower scores indicate better probabilistic predictions. The multi-class Brier Score is bounded between 0 and 2.
+
+    \item \textbf{Expected Calibration Error (ECE):} ECE measures the difference between expected confidence and actual accuracy across $M$ confidence bins:
+    \begin{equation}
+        \operatorname{ECE}
+        = \sum_{m=1}^{M}\frac{n_m}{N}
+        \left|\operatorname{acc}(B_m)-\operatorname{conf}(B_m)\right|,
+    \end{equation}
+    where $n_m$ is the number of samples in bin $B_m$, $N$ is the total number of samples, $\operatorname{acc}(B_m)$ is accuracy in bin $m$, and $\operatorname{conf}(B_m)$ is average confidence in bin $m$. Lower ECE indicates better calibration.
+\end{enumerate}
+
+\subsection{Calibration Pipeline}
+
+The calibration process in the LungBeat-DLBEA framework follows these steps:
+\begin{enumerate}
+    \item \textbf{Model Training:} Train each disease-specific specialist on its respective dataset.
+    \item \textbf{Calibration Set Split:} Reserve a held-out calibration set, typically 10--20\% of the training data.
+    \item \textbf{Temperature Learning:} Learn the temperature parameter $T$ by minimizing NLL on the calibration set.
+    \item \textbf{Calibration Evaluation:} Evaluate the calibrated model on the test set using NLL, Brier Score, and ECE.
+    \item \textbf{Inference:} Use calibrated probabilities for patient-level aggregation and late fusion.
+\end{enumerate}
+Calibration is performed independently for each disease branch, ensuring that each specialist is calibrated for its specific task.
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=\textwidth,height=0.76\textheight,keepaspectratio]{Image/3_6.png}
+\caption{Probability calibration pipeline using temperature scaling, illustrating how model logits are transformed to obtain more reliable confidence estimates and how calibration quality is assessed using NLL, Brier Score, and ECE.}
+\label{fig:calibration-pipeline}
+\end{figure}
+
+\section{Patient-Level Late Fusion Mechanism}
+
+A single patient may contribute multiple respiratory recordings, and each recording may produce multiple lung-beat segments via the ARCE algorithm. Treating every segment as an independent patient-level prediction is a critical methodological error that leads to fragmented and clinically unusable outputs. Stage D of the LungBeat-DLBEA framework addresses this through patient-level prediction integration and late fusion.
+
+\subsection{Patient Identity Resolution}
+
+The first operation in Stage D is patient identity resolution. Segments belonging to the same patient are explicitly grouped together based on recording metadata. This prevents the system from treating every segment from one patient as an independent prediction, ensuring that the final diagnosis reflects the holistic acoustic profile of the individual.
+
+\subsection{Probability Aggregation}
+
+Once the segments are grouped, the system generates a single set of class scores for the patient by combining the probabilities from multiple segments using a predefined mathematical rule. The framework supports:
+
+\begin{enumerate}
+    \item \textbf{Mean Aggregation:} For $S$ segments with probability vector $\mathbf{p}_s$ for segment $s$, the patient-level mean probability is
+    \begin{equation}
+        \bar{\mathbf{p}}_{\mathrm{mean}}
+        = \frac{1}{S}\sum_{s=1}^{S}\mathbf{p}_s.
+    \end{equation}
+
+    \item \textbf{Median Aggregation:} Compute the median for each class across the segment probability vectors:
+    \begin{equation}
+        \bar{p}_{k,\mathrm{median}}
+        = \operatorname{median}\{p_{1,k},p_{2,k},\ldots,p_{S,k}\}.
+    \end{equation}
+
+    \item \textbf{Maximum Probability Aggregation:} Retain the maximum segment probability for each class:
+    \begin{equation}
+        \bar{p}_{k,\mathrm{max}}
+        = \max_{1\leq s\leq S} p_{s,k}.
+    \end{equation}
+
+    \item \textbf{Majority Voting:} Each segment votes for its predicted class, and the class with the most votes is selected:
+    \begin{equation}
+        \hat{y}_{\mathrm{patient}}
+        = \operatorname{mode}\{\arg\max_k p_{s,k}:s=1,\ldots,S\}.
+    \end{equation}
+\end{enumerate}
+
+The choice of aggregation strategy depends on disease category and dataset characteristics. For example, maximum probability aggregation achieved 90.48\% balanced accuracy for the Pleural branch, while mean probability aggregation achieved 90\% recording-level accuracy \citeplaceholder{75}.
+
+\subsection{Late Fusion Across Disease Branches}
+
+For comprehensive diagnostic analysis, predictions from disease-specific branches, such as Obstructive and Restrictive, are combined using a defined late-fusion strategy. The framework analyzes integrated category scores and reports the final model-predicted category with associated confidence scores.
+
+The late-fusion mechanism combines probability outputs from disease-specific branches to investigate complementary prediction patterns at the patient level. The resulting distribution demonstrates cases dominated by the Obstructive branch, cases dominated by the Restrictive branch, and cases exhibiting relatively high confidence from both branches \citeplaceholder{75}.
+
+This analysis provides a representation of potentially overlapping disease-related prediction patterns without forcing all patients into a single disease-specific category. The fusion experiment is considered exploratory patient-level analysis rather than independent supervised classification, since the complete two-branch overlap cohort is limited. Accordingly, plotted outputs are interpreted as model confidence scores rather than clinically calibrated probabilities.
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=\textwidth,height=0.76\textheight,keepaspectratio]{Image/3_7.png}
+\caption{Patient-level late-fusion mechanism, illustrating how segment-level predictions are aggregated to patient-level scores for each disease branch and combined for comprehensive diagnostic analysis.}
+\label{fig:late-fusion}
+\end{figure}
+
+\section{Unified Multi-Specialist Inference Application}
+
+The trained specialist models are integrated into a unified multi-specialist inference application that accepts WAV or image input and executes the corresponding disease models. The application produces structured output containing:
+
+\begin{itemize}
+    \item \textbf{Predicted Disease Class:} The final diagnostic category.
+    \item \textbf{Class Probabilities:} Probability distribution across all possible classes.
+    \item \textbf{Confidence Information:} Calibrated confidence estimates.
+    \item \textbf{Calibration Status:} Whether calibration was applied.
+    \item \textbf{Calibration Method:} The calibration technique used, such as temperature scaling.
+    \item \textbf{Relevant Model/Feature Metadata:} Information about the specialist model and input features.
+\end{itemize}
+
+The output is provided in JSON format, supporting downstream processing and integration with clinical decision support systems.
+
+\section{Summary of the Methodology}
+
+This chapter has detailed the architectural, mathematical, and algorithmic components of the LungBeat-DLBEA framework. The methodology is structured around a multi-stage pipeline:
+
+\begin{itemize}
+    \item \textbf{Stage A (Acoustic Preprocessing and ARCE Segmentation):} Uses ARCE to adaptively isolate morphologically intact lung beats from continuous audio, overcoming fixed-window limitations through activity detection, multi-scale candidate generation, CLBM verification, CRCS scoring, and Smart NMS.
+    \item \textbf{Stage B (Time-Frequency Representation):} Transforms isolated one-dimensional audio segments into disease-specific two-dimensional Log-Mel spectrograms, with parameters optimized for each disease category.
+    \item \textbf{Stage C (Disease-Specific Classification and Specialist Selection):} Deploys specialist architectures for the six disease branches: CNN-BiLSTM for Obstructive, ResNet-18 for Restrictive and Pleural, CNN for Infectious, and group-aware ResNet-18 for Neoplastic. Multiple models are evaluated for each branch, and the best-performing model is selected.
+    \item \textbf{Probability Calibration:} Applies temperature scaling to model logits before softmax normalization to obtain more reliable confidence estimates. Calibration quality is assessed using NLL, Brier Score, and ECE.
+    \item \textbf{Stage D (Patient-Level Late Fusion):} Integrates segment-level predictions into patient-level diagnostic outputs through identity resolution, probability aggregation (mean, median, maximum, or majority voting), and late fusion across disease-specific branches.
+\end{itemize}
+
+The framework's multi-specialist architecture acknowledges that different pathologies require different modeling approaches rather than a single universal architecture. Subject-level and group-aware validation strategies help prevent data leakage and ensure that performance metrics reflect generalization to unseen patients. Probability calibration is incorporated to make confidence estimates more reliable and clinically meaningful.
