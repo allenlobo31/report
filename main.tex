@@ -65,10 +65,12 @@
 \newcommand{\citeplaceholder}[1]{\cite{ref#1}}
 \newcounter{algorithm}[chapter]
 \renewcommand{\thealgorithm}{\thechapter.\arabic{algorithm}}
+\renewcommand{\contentsname}{Table of Contents}
 
 \begin{document}
 
 \input{abstract}
+\tableofcontents
 \input{chapter1}
 \input{chapter2}
 \input{chapter3}
