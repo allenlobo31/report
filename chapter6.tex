@@ -1,0 +1,246 @@
+\chapter{Probability Calibration and Patient-Level Late Fusion}
+
+\section{Introduction to Objective 3}
+
+The third and final objective of this research addresses two methodological components that bridge segment-level disease classification and patient-level decision support: probability calibration and patient-level late fusion. The preceding chapters presented disease-specific specialist models across six disease categories. However, raw probability outputs produced by deep learning classifiers may be poorly calibrated. A predicted probability of 0.8 does not necessarily correspond to an 80\% chance of correctness. In clinical decision support, poorly calibrated confidence estimates may lead clinicians to over-trust incorrect predictions or under-trust correct ones.
+
+The LungBeat-DLBEA framework employs multiple disease-specific specialist branches (Obstructive, Restrictive, Infectious, Pleural, Vascular, and Neoplastic), each producing probability distributions for its respective disease categories. This raises the question of how branch-level outputs can be integrated into a patient-level view without forcing all patients into a single disease-specific category. This chapter addresses these challenges through temperature scaling and an exploratory patient-level late-fusion mechanism.
+
+The objectives of this chapter are:
+\begin{enumerate}
+    \item To implement temperature scaling and assess calibration using Negative Log-Likelihood (NLL), Brier Score, and Expected Calibration Error (ECE).
+    \item To develop a patient-level late-fusion mechanism that combines outputs from disease-specific branches to investigate complementary prediction patterns.
+    \item To interpret fusion results as exploratory analysis rather than independent supervised classification, recognizing the limitations of the available cohort.
+\end{enumerate}
+
+\section{Probability Calibration: Theoretical Foundations}
+
+\subsection{The Need for Calibration in Medical AI}
+
+Modern deep neural networks have achieved strong results across classification tasks, but they may be poorly calibrated out of the box \citeplaceholder{82}. A model can achieve high classification accuracy while its predicted probabilities do not accurately reflect the true likelihood of correctness. For example, predictions made with 90\% confidence may be correct only 70\% of the time, or predictions made with 60\% confidence may be correct 95\% of the time.
+
+In automated respiratory sound analysis, probability calibration is important for several reasons:
+\begin{itemize}
+    \item \textbf{Clinical Decision Support:} Clinicians rely on confidence estimates to prioritize cases, determine the need for additional testing, and make treatment decisions. Overconfident incorrect predictions could lead to missed diagnoses or unnecessary interventions, while underconfident correct predictions could delay care.
+    \item \textbf{Multi-Branch Framework Integration:} Combining probability outputs from multiple specialist branches through late fusion requires meaningful confidence estimates.
+    \item \textbf{Patient-Level Aggregation:} When segment-level predictions are aggregated into patient-level decisions, poorly calibrated probabilities can lead to erroneous conclusions, especially when combining segments with varying confidence levels.
+    \item \textbf{Threshold Selection:} Clinical deployment may require thresholds based on the desired sensitivity-specificity tradeoff. Well-calibrated probabilities can support more informed threshold selection.
+\end{itemize}
+
+\subsection{Temperature Scaling: Mathematical Formulation}
+
+Temperature scaling is a post-hoc calibration method that introduces a single learnable temperature parameter, $T$, to scale logits before applying the softmax function \citeplaceholder{82}. Given a model's logits $\mathbf{z}=(z_1,\ldots,z_K)$ for $K$ classes, the calibrated probability for class $k$ is
+\begin{equation}
+    \hat{p}_k(T)
+    = \operatorname{softmax}\!\left(\frac{\mathbf{z}}{T}\right)_k
+    = \frac{\exp(z_k/T)}
+    {\sum_{j=1}^{K}\exp(z_j/T)}.
+\end{equation}
+The temperature controls the sharpness of the probability distribution:
+\begin{itemize}
+    \item When $T>1$, the softmax output becomes softer and more uniform, reducing overconfidence.
+    \item When $0<T<1$, the output becomes sharper, increasing confidence.
+    \item When $T=1$, calibrated probabilities are identical to the original softmax outputs.
+\end{itemize}
+
+The temperature parameter is learned on a held-out calibration set by minimizing the NLL:
+\begin{equation}
+    T^{*} = \underset{T>0}{\arg\min}\;
+    -\frac{1}{N}\sum_{i=1}^{N}
+    \log\left(
+        \operatorname{softmax}\!\left(\frac{\mathbf{z}_i}{T}\right)_{y_i}
+    \right),
+\end{equation}
+where $N$ is the number of calibration samples, $\mathbf{z}_i$ is the logit vector for sample $i$, and $y_i$ is its true class.
+
+Temperature scaling is attractive for the LungBeat-DLBEA framework because it requires learning only one parameter, can be applied to models that produce logits regardless of architecture, and has been used to calibrate deep neural networks in multiple domains.
+
+\section{Implementation of Probability Calibration in LungBeat-DLBEA}
+
+\subsection{Calibration Pipeline for Disease-Specific Specialists}
+
+Probability calibration is incorporated into the inference pipeline independently for each disease-specific specialist branch, allowing the temperature to be learned for the branch's task and dataset characteristics.
+
+\textbf{Calibration Pipeline:}
+\begin{enumerate}
+    \item \textbf{Model Training:} Train each specialist model, such as CNN-BiLSTM for Obstructive, ResNet-18 for Restrictive, CNN for Infectious, and ResNet-18 for Pleural, on its respective dataset using the methodology described in Chapters 4 and 5.
+    \item \textbf{Calibration Set Reservation:} Reserve a held-out calibration set from the training data. Typically, 10--20\% of training samples are set aside for learning the temperature parameter.
+    \item \textbf{Temperature Learning:} Learn $T$ by minimizing NLL on the calibration set using gradient-based optimization, such as L-BFGS or Adam. Since the optimization involves one parameter, it may converge within a small number of iterations.
+    \item \textbf{Calibration Application:} During inference, divide model logits by the learned temperature before softmax normalization:
+    \begin{equation}
+        \hat{\mathbf{p}} =
+        \operatorname{softmax}\!\left(\frac{\mathbf{z}}{T^{*}}\right).
+    \end{equation}
+    \item \textbf{Calibration Evaluation:} Evaluate the calibrated model on the test set using NLL, Brier Score, and ECE to assess the agreement between probabilities and outcomes.
+\end{enumerate}
+
+\subsection{Temperature Parameter Learning}
+
+The temperature parameter is learned independently for each disease-specific specialist:
+\begin{itemize}
+    \item \textbf{Obstructive Branch (CNN-BiLSTM):} Learn the temperature using a calibration set containing COPD, Asthma, and Healthy samples.
+    \item \textbf{Restrictive Branch (ResNet-18):} Learn the temperature using a calibration set containing ILD and Healthy samples.
+    \item \textbf{Infectious Branch (CNN):} Learn the temperature using the calibration set for COVID-19, Pneumonia, and Healthy samples. The severe class imbalance makes minority-class confidence particularly important to assess.
+    \item \textbf{Pleural Branch (ResNet-18):} Learn the temperature using a calibration set from the Pleural dataset.
+    \item \textbf{Vascular Branch:} Learn the temperature using a calibration set from the phonocardiogram recordings.
+    \item \textbf{Neoplastic Branch (Group-Aware ResNet-18):} Learn the temperature using a calibration set from the CSI images while maintaining group-aware partitioning to prevent subject-level leakage.
+\end{itemize}
+
+\subsection{Calibration Quality Assessment Results}
+
+After temperature scaling, calibration quality for each specialist is assessed on its respective test set using NLL, Brier Score, and ECE. The reported findings are:
+\begin{itemize}
+    \item \textbf{Reported Calibration Changes:} The chapter's experimental summary reports reductions in NLL, Brier Score, and ECE across disease branches compared with uncalibrated softmax outputs. Numerical before-and-after values are not provided here, so the magnitude of improvement cannot be independently quantified from the reported information.
+    \item \textbf{Branch-Specific Characteristics:} Calibration behavior may vary with dataset properties, class distributions, and model architectures. The source reports that the severely imbalanced Infectious branch required a higher temperature to adjust confidence estimates for minority classes.
+    \item \textbf{Clinical Relevance:} If validated on representative data, calibrated probabilities may provide more reliable confidence estimates for decision support. A calibrated value should not be interpreted as a clinical likelihood unless validated against appropriate outcomes and populations.
+\end{itemize}
+
+\section{Patient-Level Late-Fusion Mechanism}
+
+\subsection{Motivation for Late Fusion}
+
+A patient may present symptoms or acoustic signatures spanning multiple disease categories. For example, a patient with COPD may also exhibit fine crackles associated with ILD. Disease-specific specialist branches independently analyze their respective categories and produce probability distributions, but these separate outputs do not by themselves provide an integrated patient-level view.
+
+Late fusion combines branch outputs to investigate complementary prediction patterns at the patient level. Unlike early fusion, which combines raw features before classification, late fusion operates on model outputs, allowing each branch to specialize in its disease category while contributing to a broader analysis.
+
+The motivation for late fusion is threefold:
+\begin{itemize}
+    \item \textbf{Comprehensive Diagnostic View:} Present branch-specific outputs together rather than as isolated predictions.
+    \item \textbf{Complementary Prediction Patterns:} Different branches may capture different acoustic characteristics, such as wheezes in the Obstructive branch and fine crackles in the Restrictive branch.
+    \item \textbf{Exploratory Analysis:} Investigate potentially overlapping disease-related prediction patterns and their relationships.
+\end{itemize}
+
+\subsection{Fusion Architecture}
+
+The late-fusion mechanism operates as follows:
+\begin{enumerate}
+    \item \textbf{Segment-Level Predictions:} Each specialist produces a probability distribution for its classes. For example, the Obstructive branch produces probabilities for Healthy, Asthma, and COPD, while the Restrictive branch produces probabilities for Healthy and ILD.
+    \item \textbf{Patient Identity Resolution:} Group segments belonging to the same patient using recording metadata so that multiple segments are not treated as independent patients.
+    \item \textbf{Probability Aggregation:} Aggregate segment-level probabilities within each branch to produce patient-level scores. The strategy depends on disease category and dataset characteristics.
+    \item \textbf{Cross-Branch Analysis:} Combine patient-level branch scores to investigate complementary patterns without forcing all patients into one disease-specific category.
+    \item \textbf{Output Generation:} Provide structured JSON output containing predicted classes, probabilities or confidence estimates, calibration status, and relevant metadata for each branch.
+\end{enumerate}
+
+Majority voting is one supported aggregation strategy: each segment votes for its predicted class, and the class receiving the most votes is selected. Other supported probability aggregation approaches are described in Chapter 3.
+
+\subsection{Obstructive-Restrictive Branch Fusion Analysis}
+
+The analysis focuses on fusion between the Obstructive and Restrictive/ILD branches, which represent complementary disease categories. Calibrated branch outputs are extracted for each patient, and the maximum class probability within each branch is used as a confidence score:
+\begin{align}
+    c_{\mathrm{obs}} &= \max_{k \in \mathcal{K}_{\mathrm{obs}}}
+    \hat{p}^{(\mathrm{obs})}_{k},\\
+    c_{\mathrm{res}} &= \max_{k \in \mathcal{K}_{\mathrm{res}}}
+    \hat{p}^{(\mathrm{res})}_{k},
+\end{align}
+where $\mathcal{K}_{\mathrm{obs}}$ and $\mathcal{K}_{\mathrm{res}}$ are the class sets for the Obstructive and Restrictive branches, respectively. For example, if the Obstructive branch assigns COPD probability 0.85 and the Restrictive branch assigns ILD probability 0.72, the corresponding branch confidence scores are 0.85 and 0.72.
+
+The scores are visualized in a two-dimensional scatter plot, with Obstructive confidence on the horizontal axis and Restrictive/ILD confidence on the vertical axis. Each point represents a patient. The distribution can be examined for:
+\begin{itemize}
+    \item Cases with higher Obstructive than Restrictive confidence.
+    \item Cases with higher Restrictive than Obstructive confidence.
+    \item Cases with relatively high confidence from both branches, potentially reflecting overlapping acoustic features or comorbidity.
+\end{itemize}
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=\textwidth,height=0.62\textheight,keepaspectratio]{Image/6_1.png}
+\caption{Patient-level Obstructive--Restrictive/ILD probability and confidence analysis, showing cases dominated by either branch and cases with relatively high confidence from both branches.}
+\label{fig:patient-late-fusion}
+\end{figure}
+
+\subsection{Interpretation of Fusion Results}
+
+Figure~\ref{fig:patient-late-fusion} presents patients across a two-dimensional confidence space. It illustrates a multi-branch view rather than forcing each patient into a single disease-specific category. The observed patterns should be interpreted as model outputs and are not independently validated clinical diagnoses.
+
+\textbf{Pattern 1: Cases Dominated by the Obstructive Branch.} A group of patients has higher Obstructive confidence and lower Restrictive confidence. Such a pattern may correspond to recordings with stronger wheeze-related features, but this interpretation requires clinical labels for confirmation.
+
+\textbf{Pattern 2: Cases Dominated by the Restrictive Branch.} Another group has higher Restrictive confidence and lower Obstructive confidence. This may correspond to stronger crackle-related features, but independent clinical verification is needed.
+
+\textbf{Pattern 3: Higher Confidence from Both Branches.} Some patients have relatively high scores from both branches. Possible explanations include comorbid conditions, overlapping acoustic signatures, or ambiguous recordings. The plot alone cannot distinguish among these explanations.
+
+Thus, late fusion offers a way to display complementary model outputs, while clinical interpretation must remain cautious.
+
+\subsection{Exploratory Nature of the Fusion Analysis}
+
+The fusion experiment is exploratory patient-level analysis rather than an independent supervised classification study. This distinction is important for maintaining academic rigor:
+\begin{itemize}
+    \item \textbf{Limited Two-Branch Overlap Cohort:} The number of patients with recordings suitable for both branches is limited, restricting statistical power for definitive supervised claims.
+    \item \textbf{Absence of Ground-Truth Fusion Labels:} Ground-truth labels for fused outcomes, such as a patient having both asthma and ILD, are unavailable. Standard supervised metrics therefore cannot be used to evaluate fused predictions.
+    \item \textbf{Confidence Scores, Not Validated Clinical Probabilities:} The plotted outputs are interpreted as model confidence scores rather than clinically validated probabilities. Temperature scaling may improve calibration within each branch, but the combined scores have not been independently validated against clinical outcomes.
+    \item \textbf{Hypothesis-Generating Analysis:} The analysis generates hypotheses about potentially overlapping disease-related patterns; it does not test pre-specified clinical hypotheses.
+\end{itemize}
+
+Despite these limitations, the analysis provides a view of how disease-specific branches may contribute complementary predictions and demonstrates the technical feasibility of integrating their outputs.
+
+\section{Clinical Significance of Probability Calibration and Late Fusion}
+
+\subsection{Enhancing Decision Support Through Calibration}
+
+In clinical practice, physicians consider both a predicted diagnosis and the confidence associated with it. An ILD prediction at 95\% confidence carries a different interpretation from one at 55\%, even if both predictions are correct. Poorly calibrated models may mislead clinicians in several ways:
+\begin{itemize}
+    \item \textbf{Overconfident Incorrect Predictions:} High confidence in an incorrect diagnosis may discourage confirmatory testing and contribute to inappropriate care.
+    \item \textbf{Underconfident Correct Predictions:} Low confidence in a correct diagnosis may cause clinicians to disregard useful information and delay appropriate care.
+    \item \textbf{Threshold Selection Challenges:} Well-calibrated probabilities may help choose thresholds for desired sensitivity-specificity tradeoffs.
+\end{itemize}
+
+The framework uses temperature scaling and calibration metrics (NLL, Brier Score, and ECE) to assess confidence estimates. Clinical reliability nevertheless depends on validation using representative data and outcomes.
+
+\subsection{Comprehensive Patient-Level Analysis Through Late Fusion}
+
+Systems that output a single disease label per recording or patient may not capture the complexity of respiratory conditions. Patients may have multiple concurrent conditions, evolving disease states, or atypical presentations. The late-fusion mechanism provides branch-level confidence outputs together, potentially supporting a multi-dimensional view. These outputs are decision-support information and do not replace clinical evaluation.
+
+\subsection{Structured Output for Downstream Integration}
+
+The framework produces structured JSON output containing:
+\begin{itemize}
+    \item Predicted disease class for each branch.
+    \item Class probability distributions.
+    \item Confidence information and calibration status.
+    \item Calibration method, such as temperature scaling.
+    \item Relevant model and input-feature metadata.
+\end{itemize}
+
+This structured output is intended to support downstream processing and potential integration with electronic health records (EHR), clinical decision support systems (CDSS), and telemedicine platforms.
+
+\section{Limitations and Academic Interpretation}
+
+\subsection{Limitations of Temperature Scaling}
+
+Temperature scaling is computationally efficient but may not address every source of miscalibration:
+\begin{itemize}
+    \item \textbf{Global Calibration Only:} A single temperature parameter is applied across all classes, which may not address class-specific miscalibration.
+    \item \textbf{No Feature-Space Modification:} Temperature scaling operates on logits after feature extraction and does not correct deficiencies in learned representations. Other calibration approaches may be needed for some tasks.
+    \item \textbf{Calibration-Set Dependency:} Calibration quality depends on whether the held-out set represents the test or deployment distribution. Distribution differences may limit transfer of the learned temperature.
+\end{itemize}
+
+\subsection{Limitations of the Late-Fusion Analysis}
+
+The late-fusion analysis has several limitations:
+\begin{itemize}
+    \item \textbf{Limited Cohort Size:} The two-branch overlap cohort is limited, restricting statistical power.
+    \item \textbf{No Ground-Truth Fusion Labels:} Without labels for fused outcomes, standard supervised metrics cannot quantify clinical utility.
+    \item \textbf{Exploratory Nature:} Patterns in the scatter plot generate hypotheses but do not provide definitive evidence of clinical utility.
+    \item \textbf{Branch-Specific Calibration Variability:} Branches may have different calibration quality, and combining their outputs may introduce additional uncertainty.
+\end{itemize}
+
+\subsection{Interpretation of Fusion Outputs}
+
+Fusion outputs require cautious interpretation:
+\begin{itemize}
+    \item \textbf{Confidence Scores, Not Validated Probabilities:} The plotted values are composite model confidence scores that have not been independently validated against clinical outcomes.
+    \item \textbf{Hypothesis-Generating, Not Hypothesis-Testing:} The analysis explores potential patterns rather than testing pre-specified clinical hypotheses.
+    \item \textbf{Complementary, Not Definitive:} Fusion outputs may augment branch-specific results but should not replace them or traditional clinical assessment.
+\end{itemize}
+
+\section{Summary of Objective 3}
+
+This chapter presented probability calibration and patient-level late fusion within the LungBeat-DLBEA framework. The key contributions and findings are:
+\begin{itemize}
+    \item \textbf{Temperature Scaling:} Temperature scaling is applied post hoc to specialist logits using a temperature learned on a held-out calibration set by minimizing NLL.
+    \item \textbf{Calibration Quality Assessment:} NLL, Brier Score, and ECE are used to assess probabilistic predictions. The supplied results describe reductions in these metrics after temperature scaling but do not include numerical before-and-after values.
+    \item \textbf{Patient-Level Late Fusion:} A mechanism combines outputs from disease-specific branches, with analysis focused on Obstructive and Restrictive predictions.
+    \item \textbf{Exploratory Interpretation:} The fusion analysis identifies patterns dominated by either branch and cases with relatively high confidence from both. Due to a limited overlap cohort and absence of ground-truth fusion labels, these outputs are interpreted as model confidence scores rather than validated clinical probabilities.
+    \item \textbf{Clinical and Technical Limitations:} The global nature of temperature scaling, calibration-set dependence, limited fusion cohort, and lack of external validation are acknowledged.
+\end{itemize}
+
+Together with the earlier objectives, this chapter completes the evaluation structure of the LungBeat-DLBEA framework: Objective 1 addresses Obstructive and Restrictive disease classification; Objective 2 addresses Infectious, Pleural, Vascular, and Neoplastic classification; and Objective 3 addresses probability calibration and patient-level late fusion. Further validation is needed to establish clinical performance across populations and recording conditions.
