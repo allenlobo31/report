@@ -1,0 +1,65 @@
+\documentclass[12pt,a4paper]{report}
+
+\usepackage[margin=1in,headheight=14pt,footskip=30pt]{geometry}
+\usepackage{fontspec}
+\setmainfont{Times New Roman}
+\usepackage{titlesec}
+\usepackage{setspace}
+\usepackage{enumitem}
+\usepackage{graphicx}
+\usepackage{tabularx}
+\usepackage{booktabs}
+\usepackage{amsmath}
+\usepackage{amssymb}
+\usepackage{longtable}
+\usepackage{float}
+\usepackage{caption}
+\usepackage{ragged2e}
+\usepackage[hidelinks]{hyperref}
+\usepackage{microtype}
+
+\captionsetup{font=small,labelfont=bf,skip=4pt}
+\onehalfspacing
+\setlength{\parindent}{0pt}
+\setlength{\parskip}{4pt plus 1pt}
+\raggedbottom
+\tolerance=2000
+\emergencystretch=4em
+\hyphenpenalty=10000
+\exhyphenpenalty=10000
+\lefthyphenmin=3
+\righthyphenmin=3
+\setlength{\tabcolsep}{5pt}
+\renewcommand{\arraystretch}{1.05}
+\setlength{\intextsep}{4pt plus 1pt minus 1pt}
+\setlength{\textfloatsep}{4pt plus 1pt minus 1pt}
+\setlength{\floatsep}{4pt plus 1pt minus 1pt}
+
+\titleformat{\chapter}[block]
+  {\centering\bfseries\fontsize{16}{19}\selectfont}
+  {Chapter \thechapter:}{0.5em}{}
+\titlespacing*{\chapter}{0pt}{-20pt}{24pt}
+\titleformat{\section}
+  {\raggedright\bfseries\fontsize{14}{17}\selectfont}
+  {\thesection}{0.75em}{}
+\titlespacing*{\section}{0pt}{18pt}{8pt}
+\titleformat{\subsection}
+  {\bfseries\fontsize{12}{15}\selectfont}
+  {\thesubsection}{0.75em}{}
+\titlespacing*{\subsection}{0pt}{12pt}{6pt}
+
+\setlist[itemize]{leftmargin=1.5em,itemsep=4pt,topsep=4pt,partopsep=0pt,
+  labelindent=0pt,labelsep=0.5em}
+\setlist[enumerate]{leftmargin=1.8em,itemsep=5pt,topsep=5pt,partopsep=0pt,
+  labelindent=0pt,labelsep=0.5em,align=left}
+
+\newcolumntype{Y}{>{\justifying\arraybackslash}X}
+\newcolumntype{C}{>{\centering\arraybackslash}X}
+\newcommand{\citeplaceholder}[1]{[#1]}
+
+\begin{document}
+
+\input{chapter1}
+\input{chapter2}
+
+\end{document}

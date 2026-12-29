@@ -1,0 +1,480 @@
+\chapter{Literature Review}
+
+\section{Introduction to the Literature Review}
+
+The automated analysis of respiratory sounds represents a rapidly evolving intersection of clinical pulmonology, digital signal processing, and artificial intelligence. The transition from subjective, manual pulmonary auscultation to objective, algorithmic Computer-Aided Auscultation (CAA) systems requires a multidisciplinary synthesis of acoustic engineering, physiological modeling, and advanced machine learning. This chapter provides a review of the existing literature that forms the theoretical and methodological foundation for the Multi Branch Lung Sound Analysis Framework (MBLSAF), also referred to as the LungBeat-DLBEA framework.
+
+The review systematically examines the core components of automated respiratory sound analysis. It begins with the historical evolution of respiratory acoustics, from conventional machine learning approaches based on hand-crafted features to deep learning architectures. It then explores advanced modeling paradigms, including temporal sequence modeling, attention mechanisms, and residual networks. The chapter also examines class imbalance and data augmentation, followed by recording-level evaluation and clinical generalization under domain shift.
+
+A significant portion of the chapter is dedicated to a task-stratified comparison of segmentation methodologies, consolidating findings from experimental studies on fixed-window, adaptive, and physiology-based temporal segmentation. Literature concerning dataset confounding, metadata leakage, and probability calibration in medical AI is also reviewed. Finally, the chapter identifies research gaps that the present work aims to address.
+
+\section{Evolution of Automated Lung Sound Analysis}
+
+The computational analysis of lung sounds has undergone a paradigm shift over the past three decades. Earlier computational methods primarily involved the manual design of time-domain and frequency-domain features, followed by classification using conventional machine learning algorithms. The public availability of standardized databases, most notably the ICBHI 2017 Respiratory Sound Database \citeplaceholder{72}, subsequently catalyzed the development and rigorous comparison of automated classification models.
+
+A comprehensive 2025 review by Yu et al. \citeplaceholder{49} examined 135 studies using the ICBHI dataset, reporting extensive use of signal preprocessing, augmentation techniques, time-frequency representations, hand-crafted features, and deep learning representations for sound classification and pathological state recognition. This review underscores the transition from feature-engineering pipelines to end-to-end learnable architectures. Recent literature demonstrates that Convolutional Neural Network (CNN) models have become widely adopted because lung sounds can be represented as spectrograms or other time-frequency maps, enabling CNNs to learn acoustic patterns directly from data without explicit feature engineering \citeplaceholder{49}, \citeplaceholder{50}.
+
+Contemporary approaches frequently combine convolutional feature extraction with temporal modeling and attention mechanisms to capture complementary patterns from audio signals \citeplaceholder{54}, \citeplaceholder{52}, \citeplaceholder{55}. However, as Seidaliyeva et al. \citeplaceholder{50} note in their 2026 scoping review, the field still faces heterogeneous public datasets, varying signal processing pipelines, and a lack of standardized evaluation protocols. These factors complicate direct comparison of algorithm performance across clinical environments.
+
+\section{Conventional Machine Learning Approaches}
+
+Before the widespread adoption of deep learning, algorithms such as Support Vector Machines (SVM), K-Nearest Neighbors (KNN), and Gaussian Mixture Models (GMM) were standard approaches for respiratory sound classification. These methods remain relevant because hand-crafted features can provide useful and interpretable baselines for more complex deep learning models.
+
+SVMs are particularly suitable for small datasets because they construct non-linear decision boundaries using kernel functions, effectively mapping low-dimensional input spaces into high-dimensional feature spaces. In a 2026 study, Engin et al. \citeplaceholder{56} compared an SVM model with CNN and CNN-LSTM models using different time-frequency representations for classifying common lung sounds via automatically detected respiratory cycles. Their findings indicated that, while SVMs can achieve competitive performance on specific, well-separated classes, they generally depend heavily on the selection and quality of manually engineered features.
+
+This limitation, known as the feature engineering bottleneck, has encouraged the adaptation of deep learning models, which can learn hierarchical representations directly from raw or minimally processed lung sounds. Nevertheless, conventional machine learning remains a critical component of comparative studies, particularly when computational resources are constrained or model interpretability is important. In the present work, SVM is evaluated alongside deep learning architectures to establish a comparative baseline for each disease-specific branch.
+
+\section{Deep Learning-Based Respiratory Sound Classification}
+
+Deep learning has become the dominant approach in automated lung sound analysis. A common pipeline transforms the one-dimensional audio signal into a two-dimensional time-frequency representation, such as a Mel-Spectrogram or Log-Mel Spectrogram, and then applies algorithms to extract spatially localized acoustic patterns.
+
+A recent study by Lweesy et al. \citeplaceholder{54} developed lightweight hybrid deep learning models for classifying respiratory conditions from raw lung sounds, demonstrating that carefully designed CNN architectures can achieve high accuracy while maintaining computational efficiency. Similarly, Tzeng et al. \citeplaceholder{55} focused on improving the robustness and clinical applicability of automatic respiratory sound classification using deep learning-based audio enhancement. Their work highlights the importance of preprocessing and noise reduction for real-world deployment.
+
+Despite the high dataset accuracies reported in many studies, authors consistently emphasize that external validation on independent clinical datasets is still required to establish true diagnostic utility \citeplaceholder{59}. Reliance on internal cross-validation within a single dataset can lead to overoptimistic performance estimates, a phenomenon closely tied to data leakage and subject-level overlap. The present work addresses this through rigorous subject-aware validation protocols.
+
+\section{Temporal and Attention-Based Modeling}
+
+Respiratory sounds are inherently sequential signals, in which clinically relevant information often depends on the temporal relationship between different portions of a respiratory cycle, such as the timing of a crackle relative to the onset of inspiration. Modeling this temporal context is critical for accurate disease classification.
+
+\subsection{Temporal Modeling}
+
+ConvLSTM-based approaches provide a strategy for jointly modeling spatial and temporal information. Majzoobi et al. \citeplaceholder{57} introduced ConvLSNet, a lightweight architecture based on the ConvLSTM model for classifying pulmonary conditions using multichannel lung sound recordings. ConvLSNet captures the spatial distribution of sounds across the chest wall while modeling their temporal evolution.
+
+Recurrent architectures have also been explored. For instance, a VGGish-based stacked BiGRU model was developed to extract temporal features from respiratory sounds, addressing limitations of standard CNNs in representing long-range temporal characteristics \citeplaceholder{59}. LSTM and BiLSTM models have also been examined for wheeze classification, demonstrating the relevance of sequential modeling for lung audio signals \citeplaceholder{60}, \citeplaceholder{59}. In the present framework, the BiLSTM architecture is deployed in the Obstructive branch to capture the bidirectional temporal evolution of wheezes across the respiratory cycle.
+
+\subsection{Attention-Based Modeling}
+
+Attention mechanisms improve the selection and integration of informative acoustic representations by allowing a model to focus on diagnostically relevant time-frequency regions. Choi and Lee \citeplaceholder{61} developed an attention-enhanced lung sound classification model by incorporating an efficient channel attention module into a VGGish-based architecture. Their study also demonstrated how Grad-CAM could be used to examine regions contributing to classification, illustrating how attention mechanisms can be combined with explainability techniques.
+
+Crisdayanti et al. \citeplaceholder{62} proposed an attention feature fusion network that uses knowledge propagation to integrate low- and high-level representations extracted by a CNN. These attention-based methods are relevant to respiratory acoustics, where pathological events such as crackles may occupy only a small fraction of a recording. The present work evaluates CNN-Attention architectures to determine whether explicit attention mechanisms yield superior performance compared with standard CNNs for specific disease cohorts.
+
+\section{Residual Networks and Transfer Learning}
+
+Skip connections in Residual Networks (ResNet) facilitate the training of deeper networks by mitigating the vanishing gradient problem, enabling the extraction of highly abstract, hierarchical representations. When respiratory datasets are small, transfer learning from pretrained image models, such as ImageNet models, is a common strategy for addressing data scarcity.
+
+The broader literature survey reports extensive use of residual architectures, such as ResNet-18 and ResNet-50, alongside CNN and recurrent models applied to Mel-spectrograms and other time-frequency representations \citeplaceholder{49}, \citeplaceholder{58}. In the present work, ResNet-18 is deployed as the specialist model for the Restrictive/ILD branch and the Pleural branch, while ResNet-50 is evaluated for the Vascular and Neoplastic branches. Deep residual connections may be advantageous for detecting subtle, high-frequency spatial textures of fine crackles in ILD, which require an expressive feature extractor to distinguish them from background noise.
+
+\section{Class Imbalance and Data Augmentation Strategies}
+
+Class imbalance is one of the most significant challenges in respiratory sound analysis, particularly in datasets where abnormal classes, such as specific manifestations of COPD or rare ILD subtypes, contain substantially fewer recordings than normal or healthy classes. Training deep learning models on imbalanced data often results in bias toward the majority class, degrading sensitivity for minority pathological conditions.
+
+Various augmentation and rebalancing strategies have been proposed to address this challenge. Saldanha et al. \citeplaceholder{64} examined variational autoencoder (VAE)-based augmentation to generate synthetic lung sounds and improve minority-class representation. Nguyen and Pernkopf \citeplaceholder{65} introduced a co-tuning and stochastic normalization approach combining time-domain and time-frequency augmentation to improve classification under data imbalance. Wang et al. \citeplaceholder{66} systematically evaluated seven augmentation techniques on respiratory datasets, concluding that their effects on classification performance vary with dataset characteristics. Representation-level augmentation, as proposed by Kim et al. \citeplaceholder{67}, has also been reported to improve recognition of minority respiratory disease classes.
+
+Multi-level fusion approaches have also been explored, combining oversampling and augmentation with multiple time-frequency representations to enhance minority-class learning \citeplaceholder{68}. The present work addresses class imbalance not only through dataset-specific augmentation but also through class-balanced evaluation metrics, such as Balanced Accuracy, Macro-F1, and Matthews Correlation Coefficient, rather than relying solely on overall accuracy, which can be misleading in imbalanced clinical cohorts.
+
+\section{Recording-Level Analysis and Clinical Generalization}
+
+Recent literature increasingly emphasizes recording-level evaluation and assessment of models under real-world clinical conditions, rather than relying solely on controlled benchmark datasets. The transition from segment-level or cycle-level classification to recording-level or patient-level diagnosis is critical for clinical deployment.
+
+A 2026 study by Saky et al. \citeplaceholder{53} investigated recording-level respiratory audio classification under internal and domain-shift conditions. The authors reported high internal performance but substantial degradation under domain shift, highlighting the potential influence of source-level overlap, recording-device variability, and dataset differences. This underscores the necessity of leakage-aware validation and domain generalization strategies.
+
+Another 2026 study by Kim et al. \citeplaceholder{63} used 701 recordings from Intensive Care Unit (ICU) patients, where background voices, alarms, and medical equipment noise were prevalent. The baseline model achieved an Area Under the Curve (AUC) of 0.75, which improved to 0.80 with band-pass filtering. The authors concluded that performance in noisy environments remains limited and recommended improved noise reduction, multi-class classification, and multi-center validation.
+
+These findings reinforce the methodology of the present work, which incorporates recording-level and subject-level prediction aggregation (Stage D of the MBLSAF framework) and enforces subject-aware or group-aware cross-validation. This helps ensure that performance metrics reflect generalization to unseen patients and recording conditions, rather than memorization of device-specific artifacts or patient-specific acoustic fingerprints.
+
+\section{Task-Stratified Segmentation Methods in Respiratory Sound Analysis}
+
+A critical yet frequently under-examined component of automated respiratory sound analysis is the segmentation of continuous acoustic recordings into meaningful computational units. The choice of segmentation strategy fundamentally influences downstream classification performance, event detection accuracy, and clinical interpretability. Recent literature reveals that segmentation methods are often conflated across evaluation tasks, leading to misleading performance comparisons. A task-stratified taxonomy, proposed in the comprehensive evaluation by Rao and D'Souza \citeplaceholder{70}, distinguishes methods designed for: (A) complete respiratory-cycle interval detection, (B) local acoustic-activity proposal generation, and (C) feature selection or pooling for recording-level classification.
+
+This section consolidates and evaluates a portfolio of respiratory sound segmentation methods across datasets and evaluation protocols. The methods include fixed-window baseline segmentation; the Adaptive Respiratory Cycle Extraction (ARCE) framework and its hybrid and period-aware variants (ARCE-HA and ARCE-HS); phase-locked Lung Beat tracking; Noise-Aware Adaptive Lung Sound Segmentation (NAALSS); machine learning and reinforcement learning-based approaches (AI-Hybrid); and the deep learning-based Q-CAST framework.
+
+\subsection{Fixed-Window Segmentation: The Conventional Baseline}
+
+Fixed-window segmentation remains widely used in respiratory sound analysis because of its computational simplicity and reproducibility. It partitions each recording into intervals of a chosen duration and hop size without reference to respiratory physiology. Recent studies have evaluated non-overlapping and overlapping configurations, including 1-, 2-, 5-, and 8-second windows, a 2-second window with a 1-second hop (50\% overlap), and configurations selected through validation.
+
+In the Q-CAST v1.0 experiment \citeplaceholder{70}, the best fixed baseline selected on the validation set used 3-second windows with 25\% overlap and achieved a macro-F1 score of 0.661. Fixed windows are simple and reproducible, but their boundaries are not tied to respiratory physiology. Their broad coverage can nevertheless yield high recall under overlap-based cycle matching. For instance, the fixed 2-second/1-second reference achieved a micro-F1 of 0.399 at IoU 0.5 on the ICBHI held-out test set, primarily through over-segmentation (2.97 segments per reference cycle) and high recall (0.792), despite relatively low precision (0.267).
+
+Fixed-window performance is highly sensitive to the selected configuration. A 1-second non-overlapping window is a weak baseline given the mean respiratory-cycle duration of approximately 2.7 seconds in the ICBHI database. Optimizing window length and overlap using validation data is essential for meaningful comparison with more sophisticated methods.
+
+\subsection{ARCE and ARCE-HA}
+
+The ARCE framework advances beyond fixed-window segmentation by dynamically identifying informative respiratory regions based on acoustic activity and morphological similarity. The earliest ARCE implementation applies band-pass filtering and normalization to audio, computes a smoothed Hilbert envelope, detects peaks and valleys, and retains peak-bounded valley pairs with plausible duration. The v6 pipeline consists of seven stages:
+
+\begin{enumerate}
+    \item \textbf{Candidate proposal:} Initial overlapping candidate windows are generated across the continuous audio recording.
+    \item \textbf{Canonical Lung Beat Model verification:} A learned classifier using a decision function over hand-crafted features verifies candidate segments against a canonical respiratory profile.
+    \item \textbf{Activity detection and region merging:} Active acoustic regions are identified, and neighboring regions separated by short gaps are combined.
+    \item \textbf{Adaptive candidate generation:} Extra candidate windows are generated around detected active regions.
+    \item \textbf{Feature extraction:} Temporal, statistical, and spectral features, along with the means and standard deviations of 13 MFCCs, are calculated from each candidate.
+    \item \textbf{Canonical Respiratory Cycle Scoring (CRCS):} Candidates are scored using Gaussian similarity to a stored canonical profile, averaged within feature groups.
+    \item \textbf{Smart Non-Maximum Suppression (NMS):} Redundant, highly overlapping candidates with lower scores are removed using overlap relative to the shorter interval, with a threshold of 0.5.
+\end{enumerate}
+
+ARCE-HA replaces the global threshold with hybrid multi-feature candidate generation using hysteresis. A valley detector, using a 2 Hz low-pass-filtered envelope, troughs at least 0.5 seconds apart, and durations of 0.2 to 16 seconds, serves as an unchanged reference. The observation motivating ARCE-HS was that valley/fixed segmentation over-segments, with approximately 19,000 segments for 6,898 reference cycles in ICBHI, whereas ARCE/ARCE-HA under-segments, producing about 0.44 segments per reference cycle because adjacent breaths can merge into one active region. ARCE-HA adds multi-feature frame information and hysteresis, using separate thresholds for activation and continuation so that a candidate region can survive a brief local dip.
+
+\subsection{ARCE-HS Family: Period-Aware Valley Splitting}
+
+The ARCE-HS variants (HS1--HS6 and HS-final) address the dual failure modes of over-segmentation by fixed/valley methods and under-segmentation by ARCE/ARCE-HA. In the core pipeline, ARCE-HA activity regions indicate where activity is present. A breathing period is estimated from the smoothed envelope and its autocorrelation. Regions long enough to require splitting are divided at valleys that are sufficiently deep and separated by a distance tied to the period. Short fragments are merged across shallow valleys, and the resulting regions are validated.
+
+\begin{itemize}
+    \item \textbf{ARCE-HS2} replaces the absolute energy floor with a scale-relative signal-to-noise ratio (SNR) test referenced to the recording noise floor.
+    \item \textbf{ARCE-HS3} introduces gap rescue at relaxed thresholds for missed activity regions and outward boundary extension, limited by local level, distance to neighbors, and maximum duration.
+    \item \textbf{ARCE-HS4} refines rhythm estimation, splitting, merging, and end-snapping.
+    \item \textbf{HS5} relies on gated adaptive tiling.
+    \item \textbf{HS6} contributes onset anchoring and a coverage guard.
+    \item \textbf{ARCE-HS-final} runs dynamic programming over candidate onsets with a period prior and gates on rhythm and coverage, following Ellis \citeplaceholder{71}, who formulated beat tracking as dynamic programming over onset strength with a tempo-consistent transition cost.
+\end{itemize}
+
+\textbf{Experimental Results for ARCE-HS3:} ARCE-HS3 was evaluated on all 920 ICBHI recordings. The held-out test set comprised 66 patients and 448 recordings. Pooled test-set micro-F1 results demonstrate threshold-dependent performance:
+
+\setcounter{table}{2}
+\begin{table}[H]
+\centering
+\begingroup
+\fontsize{8}{9.5}\selectfont
+\setlength{\tabcolsep}{3pt}
+\renewcommand{\arraystretch}{1.08}
+\caption{ARCE-HS3 held-out ICBHI test-set performance}
+\label{tab:arce-hs3}
+\begin{tabularx}{\textwidth}{>{\raggedright\arraybackslash}p{0.24\textwidth}*{6}{C}}
+\toprule
+\textbf{Method} & \textbf{F1@0.3} & \textbf{F1@0.5} & \textbf{Prec.@0.5} & \textbf{Rec.@0.5} & \shortstack{\textbf{Segments/}\\\textbf{cycle}} & \textbf{Count MAE} \\
+\midrule
+ARCE frozen & 0.425 & 0.180 & 0.276 & 0.133 & 0.48 & 4.12 \\
+\midrule
+ARCE-HS2 & 0.540 & 0.249 & 0.287 & 0.220 & 0.77 & 2.37 \\
+\midrule
+HS3 (rescue only) & 0.637 & 0.303 & 0.287 & 0.320 & 1.12 & 2.43 \\
+\midrule
+HS3 (extension only) & 0.636 & 0.303 & 0.349 & 0.268 & 0.77 & 2.37 \\
+\midrule
+ARCE-HS3 & 0.714 & 0.352 & 0.334 & 0.372 & 1.12 & 2.43 \\
+\midrule
+Valley detector & 0.425 & 0.190 & 0.127 & 0.378 & 2.99 & 13.79 \\
+\midrule
+Fixed 2 s / 1 s & 0.492 & 0.399 & 0.267 & 0.792 & 2.97 & 13.65 \\
+\bottomrule
+\end{tabularx}
+\endgroup
+\end{table}
+
+The critical finding is that ARCE-HS3 at IoU 0.3 exceeded the 2-second/1-second fixed reference by +0.2220 micro-F1 (95\% CI [+0.1801, +0.2566]), but at IoU 0.5 scored below the fixed reference by -0.0469 (95\% CI [-0.0906, -0.0039]). Thus, the ARCE-HS3 advantage is specific to the more permissive overlap criterion. At IoU 0.5, ARCE-HS3 achieves precision of 0.334 and recall of 0.372, while the fixed reference reaches 0.267 and 0.792. Fixed windows yield 2.97 segments per annotated cycle against 1.12 for ARCE-HS3. On start boundaries, median absolute error is 0.284 seconds for ARCE-HS3 and 0.384 seconds for fixed windows. End-boundary errors are 0.763 seconds and 0.593 seconds, respectively.
+
+This demonstrates a fundamental tradeoff between precision and recall, and between start- and end-boundary accuracy. ARCE-HS3 does not tile densely and finds starts more closely, but its end-boundary estimates are less accurate, leading to greater interval discrepancies under strict IoU-based evaluation.
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=\textwidth,keepaspectratio]{Image/2_1.png}
+\caption{Comparison of event-level micro-F1 scores and segmentation density for ARCE-HS3 versus the fixed 2-second/1-second window reference at IoU thresholds of 0.3 and 0.5, demonstrating threshold-dependent performance tradeoffs.}
+\label{fig:arce-hs3-comparison}
+\end{figure}
+
+\subsection{Lung Beat: Phase-Locked Breath-Cycle Tracking}
+
+The Lung Beat approach represents breathing as a quasi-periodic oscillatory process. A template-matching phase-locked loop tracks latent phase and a four-state cycle consisting of inspiration, expiration, inspiratory pause, and expiratory pause. Initial search estimates respiratory rate and phase. Local template fitting then updates phase and rate without rewriting prior history. Predicted cycle boundaries are refined near envelope valleys. Crackle and wheeze detection is gated by respiratory phase, and acoustic events can contribute a small feedback term to the phase tracker. A per-breath vector contains cycle duration, respiration timing ratio, phase-specific crackle counts, wheeze duration and frequency, and event density.
+
+\textbf{Experimental Results:} Lung Beat tracking and boundary indicators demonstrate high cycle coverage but limited downstream classification gain:
+
+\begin{table}[H]
+\centering
+\begingroup
+\fontsize{8.5}{10}\selectfont
+\setlength{\tabcolsep}{4pt}
+\caption{Lung Beat segmentation performance summary}
+\label{tab:lung-beat}
+\begin{tabularx}{\textwidth}{>{\raggedright\arraybackslash}p{0.25\textwidth}YY}
+\toprule
+\textbf{Measure} & \textbf{Lung Beat Result} & \textbf{Fixed-Window Comparator or Interpretation} \\
+\midrule
+Annotated-cycle coverage & 96\% & Coverage is defined by interval overlap, not exact boundary accuracy. \\
+\midrule
+Any boundary within 0.3 s & 64\% & Null model: 38\%; onset-only match: 34\%. \\
+\midrule
+Breath-rate agreement within 20\% & 73\% of 30 debug recordings & Exploratory subset, not a full-cohort estimate. \\
+\midrule
+ICBHI score, classifier & 0.505--0.508 & Fixed 2 s: 0.511; expert-cycle oracle: 0.520. \\
+\midrule
+Patient-level obstructive AUC & 0.773 generic / 0.763 phase-aware & Fixed 5 s: 0.780; differences are not significant. \\
+\bottomrule
+\end{tabularx}
+\endgroup
+\end{table}
+
+In the 919-usable-recording ICBHI analysis, 6,099 breaths were produced and 96\% of annotated cycles were covered under the overlap-based coverage definition. However, only 34\% of predicted onsets were within 0.3 seconds of annotated cycle starts; 64\% of cycles had at least one boundary within 0.3 seconds, compared with 38\% for the null model. Inspiration/expiration phase labels were not independently validated on real data. The phase tracker therefore provides useful cycle-aligned structure, but real phase identity and boundary convention remain uncertain.
+
+The obstructive disease experiment included 76 adults, of whom 64 were obstructive and 12 had other conditions. Device-only and device-plus-chest-location controls achieved patient-level AUCs of 0.718 and 0.775, respectively. The small oracle gain (0.520 versus fixed 2-second 0.511) suggests that the downstream classifier or dataset may limit the measurable value of segmentation improvements.
+
+\subsection{NAALSS: Noise-Aware Adaptive Lung Sound Segmentation}
+
+NAALSS (v1--v7) uses band-limited activity representation, spectral flux features, short-time log RMS, local noise floor, scale estimates, and hysteresis thresholds. Candidate events are merged across short gaps. Splitting may occur at sufficiently deep envelope valleys. Later versions added two layers (candidates and episodes), acoustic descriptors for each candidate, and signal-quality diagnostics over the whole recording. The segmenter requires no labels and adapts to noise. In each frame, log-RMS is compared using hysteresis against a recording-specific noise floor, defined as the median plus a multiple of the Median Absolute Deviation (MAD), and candidates that are too short are discarded.
+
+In v7, merged regions can be split at valleys, maximum-duration cuts respect valleys, boundary refinement is available as an option, and each candidate receives its own SNR and a periodicity diagnostic from envelope autocorrelation. The intervals output by NAALSS are proposals of activity and are explicitly not verified respiratory cycles.
+
+\textbf{Experimental Results:} NAALSS v7 processed all 1,211 recordings of the five-class collection without processing errors. It returned 6,205 candidate activity intervals, which merged into 5,344 activity episodes. For comparison, the fixed baseline of 1-second non-overlapping windows gave 7,201 windows. Candidates were short, with a median duration of approximately 0.13--0.14 seconds, well below the length of a typical complete ICBHI respiratory cycle.
+
+\begin{table}[H]
+\centering
+\begingroup
+\fontsize{9}{10.5}\selectfont
+\caption{NAALSS v7 descriptive output on the 1,211-recording collection}
+\label{tab:naalss}
+\begin{tabularx}{\textwidth}{>{\raggedright\arraybackslash}p{0.31\textwidth}p{0.22\textwidth}Y}
+\toprule
+\textbf{Measure} & \textbf{Result} & \textbf{Interpretation} \\
+\midrule
+Recordings processed & 1,211 / 1,211 & No processing failures. \\
+\midrule
+Candidate activity intervals & 6,205 & Activity proposals, not confirmed cycles. \\
+\midrule
+Merged activity episodes & 5,344 & Post-merge activity regions. \\
+\midrule
+Fixed 1-second windows & 7,201 & Descriptive baseline count. \\
+\midrule
+Median candidate duration & Approximately 0.13--0.14 s & Short relative to complete breath cycles. \\
+\midrule
+Recordings with no candidates & 12 & Potential missed activity; requires manual review. \\
+\bottomrule
+\end{tabularx}
+\endgroup
+\end{table}
+
+According to the audit, 12 recordings yielded no candidates, about 55\% of fixed windows crossed an activity boundary, and about 45\% were mostly inactive. NAALSS successfully generates adaptive activity proposals without ground-truth boundary annotations, but the short durations and absence of event labels prevent cycle-level performance claims. Expert annotation audits are required across relevant conditions.
+
+\subsection{AI-Hybrid: Window Selection and Pooling Strategies}
+
+The AI-Hybrid experiments investigated whether informative window selection and pooling improve recording-level classification. Several representations were compared under patient-wise cross-validation, using classifiers from the same random-forest family:
+
+\begin{itemize}
+    \item \textbf{DASS (Discriminative Adaptive Segment Selection):} Assigns dense windows the weak label of their recording, estimates each window's confidence through inner patient-wise cross-validation, and keeps the top fraction.
+    \item \textbf{dense\_stats:} Summarizes a recording's window features with the mean, standard deviation, maximum, and upper-percentile statistics.
+    \item \textbf{Unsupervised Bag-of-Acoustic-Words (BoAW):} Converts each recording into a histogram counting its assignments to Mini Batch KMeans prototypes.
+    \item \textbf{Hybrid:} Concatenates dense statistics with the prototype histograms.
+    \item \textbf{rl\_select (REINFORCE selection):} Learns a Bernoulli policy for choosing windows with REINFORCE, then pools the features of selected windows.
+\end{itemize}
+
+All these methods target disease classification at the recording level. None was built to estimate respiratory-cycle boundaries directly.
+
+\textbf{Experimental Results:} Across eight seeds, AI-Hybrid pooling gave no reliable improvement in classification. The patient-wise eight-seed run without the 100-Hz high-pass filter is the most trustworthy configuration reported. In that run, balanced accuracy and macro-F1 were 0.759 and 0.774 for fixed 1-second windows, 0.766 and 0.775 for dense\_stats, and 0.767 and 0.777 for the hybrid that adds prototype histograms to dense statistics. Point estimates were slightly higher, but paired patient-bootstrap intervals for both methods included zero. Hybrid minus fixed 1-second balanced accuracy was +0.010 (95\% CI [-0.016, +0.039]). For dense\_stats minus fixed 1-second, the result was +0.014 (95\% CI [-0.013, +0.046]). Unsupervised BoAW and REINFORCE selection performed clearly worse than fixed windows.
+
+\begin{table}[H]
+\centering
+\begingroup
+\fontsize{8.5}{10}\selectfont
+\setlength{\tabcolsep}{4pt}
+\caption{Eight-seed patient-wise classification results without high-pass filtering}
+\label{tab:ai-hybrid}
+\begin{tabularx}{\textwidth}{>{\raggedright\arraybackslash}p{0.22\textwidth}CCY}
+\toprule
+\textbf{Method} & \textbf{Balanced Accuracy (mean $\pm$ SD)} & \textbf{Macro-F1 (mean $\pm$ SD)} & \textbf{$\Delta$ BA versus fixed; 95\% CI} \\
+\midrule
+Fixed 1 s & 0.7589 $\pm$ 0.0069 & 0.7744 $\pm$ 0.0067 & Reference. \\
+\midrule
+Whole recording & 0.7559 $\pm$ 0.0073 & 0.7618 $\pm$ 0.0066 & -0.0030 (not significant). \\
+\midrule
+dense\_stats & 0.7662 $\pm$ 0.0089 & 0.7753 $\pm$ 0.0101 & +0.0139 [-0.0132, +0.0460]. \\
+\midrule
+Unsupervised BoAW & 0.6561 $\pm$ 0.0141 & 0.6481 $\pm$ 0.0137 & -0.1101 [-0.1460, -0.0774]. \\
+\midrule
+Hybrid & 0.7672 $\pm$ 0.0070 & 0.7769 $\pm$ 0.0079 & +0.0101 [-0.0160, +0.0391]. \\
+\midrule
+REINFORCE selection & 0.6603 $\pm$ 0.0166 & 0.6703 $\pm$ 0.0181 & -0.0895 [-0.1297, -0.0510]. \\
+\bottomrule
+\end{tabularx}
+\endgroup
+\end{table}
+
+The metadata-only balanced accuracy of 0.664 (chance 0.20) is a major validity warning, as discussed in Section~\ref{sec:metadata-leakage}. All healthy-class recordings were sampled at 44.1 kHz. Therefore, five-class classification performance cannot be interpreted as an unbiased measure of disease-related lung sound discrimination without sample-rate harmonization and external validation.
+
+\subsection{Q-CAST: Quality-Conditioned Deep Cycle Detection}
+
+Q-CAST (v0.1, v0.2, and v1.0) represents supervised temporal deep-learning prototypes trained against ICBHI cycle annotations. Q-CAST combines log-Mel features with local quality descriptors through a learned gate between the acoustic and quality streams, followed by temporal convolution and GRU layers. Separate activity, start-boundary, and end-boundary heads are trained with bounded heteroscedastic boundary uncertainty and focal losses, using recording-balanced chunk sampling. Training-derived duration bounds and a decoder (activity threshold, boundary threshold, gap, and minimum/maximum duration) are calibrated on validation data only.
+
+Version 1.0 additionally tunes the fixed-window baseline (window 2--4 seconds, overlap 0--0.25 and beyond) on validation data and freezes it before testing, excludes the 19 patients used in earlier test reports from every split, and bootstraps the F1 difference by patient. The split comprised 564 training, 150 validation, and 63 test recordings (75/16/16 patients). Evaluation used 20-second excerpts.
+
+\textbf{Experimental Results:} Q-CAST v0.1 and v0.2 were evaluated on 143 recordings from 19 patients using a 1-second non-overlapping fixed baseline. Their macro-F1 values exceeded that baseline, but both models exhibited substantial false detections and larger start-boundary errors. These earlier comparisons are exploratory and should not be interpreted as proof of superiority because the baseline was not optimized and the same held-out patient cohort was used across the two versions.
+
+Q-CAST v1.0 used a new patient split after excluding the 19 patients used in earlier Q-CAST test reports. On 63 recordings from 16 held-out patients, Q-CAST achieved micro-F1 0.479, precision 0.362, recall 0.709, and mean matched IoU 0.626. The validation-selected fixed baseline (3-second windows with 25\% overlap) achieved micro-F1 0.721, precision 0.697, recall 0.747, and mean matched IoU 0.695. Q-CAST generated 662 false detections, compared with 172 for the fixed baseline. The patient-cluster bootstrap difference (Q-CAST minus fixed) was -0.242, with a 95\% CI of [-0.323, -0.156]. Q-CAST v1.0 did not outperform the optimized fixed baseline.
+
+\begin{table}[H]
+\centering
+\begingroup
+\fontsize{9}{10.5}\selectfont
+\caption{Q-CAST v1.0 versus fixed-window segmentation}
+\label{tab:qcast}
+\begin{tabularx}{\textwidth}{>{\raggedright\arraybackslash}p{0.29\textwidth}CCC}
+\toprule
+\textbf{Metric} & \textbf{Q-CAST v1.0} & \textbf{Fixed 3 s / 25\% overlap} & \textbf{Fixed 1 s} \\
+\midrule
+Micro precision & 0.362 & 0.697 & 0.069 \\
+\midrule
+Micro recall & 0.709 & 0.747 & 0.164 \\
+\midrule
+Micro F1 & 0.479 & 0.721 & 0.097 \\
+\midrule
+Mean matched IoU & 0.626 & 0.695 & 0.752 \\
+\midrule
+Start-boundary error & 663 ms & 482 ms & 180 ms \\
+\midrule
+End-boundary error & 371 ms & 535 ms & 174 ms \\
+\bottomrule
+\end{tabularx}
+\endgroup
+\end{table}
+
+Hyperparameters were optimized using the validation set, which identified a 3.0-second window with 25\% overlap as the most effective fixed-window configuration, yielding a macro-F1 score of 0.661. This configuration is consistent with the average respiratory-cycle duration. In comparison, the learned segmentation detector achieved a substantially lower peak validation macro-F1 of 0.230 at its best-performing epoch. The detector demonstrated relatively high recall, but its precision remained close to 0.15. Furthermore, validation scores fluctuated considerably across successive epochs, with no consistent improvement pattern, suggesting that model performance was unstable rather than reliably convergent.
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=\textwidth,keepaspectratio]{Image/2_2.png}
+\caption{Q-CAST v1.0 versus the validation-selected fixed baseline on 63 held-out recordings from 16 patients, demonstrating that the learned detector underperforms the optimized fixed-window configuration.}
+\label{fig:qcast-comparison}
+\end{figure}
+
+\subsection{Synthesis: Task-Stratified Evaluation Imperative}
+
+The findings from this comprehensive evaluation demonstrate that respiratory sound segmentation must be task-specific rather than based on a universal performance ranking. The key conclusions are:
+
+\begin{itemize}
+    \item ARCE-HS3 combines activity gating, period priors, valley splitting, gap rescue, and boundary extension, which improves cycle detection at IoU 0.3 compared with the 2-second/1-second fixed reference. However, performance at IoU 0.5 indicates limited boundary precision, showing that high coverage or lenient overlap does not guarantee accurate localization.
+    \item Lung Beat predicts continuous quasi-periodic breathing cycles and demonstrates high cycle coverage (96\%), highlighting its potential for respiratory-rate estimation and phase-based respiratory sound analysis. Its ability to support downstream classification and characterize inspiration and expiration phases remains to be established.
+    \item NAALSS focuses on activity detection rather than complete cycle segmentation. Adaptive thresholds and hysteresis help identify active candidate regions, but short durations and the absence of event labels prevent cycle-level performance claims. Expert annotation audits are required across relevant conditions.
+    \item AI-Hybrid investigated whether informative window selection and pooling improve recording-level classification. The gain over the fixed 1-second window was approximately +0.0101, and the 95\% confidence interval included zero. Strong performance of the metadata-only model highlights the importance of accounting for device and sample-rate variations.
+    \item Q-CAST demonstrates supervised temporal learning from cycle annotations. Version 1.0 generated too many false positives and failed to outperform the validation-selected fixed-window baseline on the held-out cohort. This highlights the importance of calibration, false-positive control, annotation consistency, and domain generalization.
+\end{itemize}
+
+The overall conclusion is not that adaptive segmentation can consistently replace fixed windows. Rather, respiratory sound evaluation must be stratified by task, so that activity proposals, physiological cycles, phase and event localization, and disease classification can each be validated separately. The next step must be a comparison under a common protocol that accounts for device differences and includes external validation.
+
+\section{Dataset Confounding and Metadata Leakage}
+\label{sec:metadata-leakage}
+
+A critical and often overlooked challenge in respiratory sound analysis is dataset confounding, where non-acoustic metadata, such as recording device, sampling rate, or anatomical location, becomes correlated with disease labels. Models may then learn spurious associations rather than genuine pathological patterns. This form of metadata leakage can severely degrade generalizability and produce misleadingly high performance metrics that fail to replicate on independent clinical cohorts.
+
+\subsection{The Asthma Detection Dataset Audit}
+
+A signal-quality audit of the Asthma Detection Dataset: Version 2 \citeplaceholder{72}, comprising 1,211 approximately 6-second WAV recordings in five classes (asthma, bronchial, COPD, healthy, and pneumonia), revealed substantial sample-rate confounding. Patient/group identifiers were inferred from the class folder and a P-prefixed identifier in each filename, yielding 205 inferred groups. The collection contains both 4-kHz and 44.1-kHz recordings with a marked class association.
+
+\begin{table}[H]
+\centering
+\begingroup
+\fontsize{9}{10.5}\selectfont
+\caption{Sample-rate distribution in Asthma Detection Dataset: Version 2}
+\label{tab:sample-rates}
+\begin{tabularx}{\textwidth}{>{\raggedright\arraybackslash}XCCC}
+\toprule
+\textbf{Class} & \textbf{4,000 Hz} & \textbf{44,100 Hz} & \textbf{Total} \\
+\midrule
+Asthma & 262 & 26 & 288 \\
+\midrule
+Bronchial & 15 & 89 & 104 \\
+\midrule
+COPD & 188 & 213 & 401 \\
+\midrule
+Healthy & 0 & 133 & 133 \\
+\midrule
+Pneumonia & 39 & 246 & 285 \\
+\midrule
+\textbf{Total} & \textbf{504} & \textbf{707} & \textbf{1,211} \\
+\bottomrule
+\end{tabularx}
+\endgroup
+\end{table}
+
+Under patient-wise cross-validation, a metadata-only random forest trained on eight recording-level descriptors (sample rate, duration, mean amplitude, raw RMS, DC offset ratio, clipped sample fraction, raw power fraction below 80 Hz, and raw spectral centroid) achieved 0.664 balanced accuracy, where chance for five classes is 0.20. Every healthy recording was sampled at 44.1 kHz. Most asthma recordings, by contrast, were sampled at 4 kHz. According to the supplied audit, low frequencies dominate 93\% of recordings, roughly 26\% may be clipped, and asthma recordings show a larger ratio of DC offset to RMS than the other classes.
+
+Absolute disease-classification scores on this collection may therefore partly reflect acquisition conditions rather than the acoustic signature of pulmonary pathology. The comparison should be read as an internal study of methods and not as clinical diagnostic validation. Harmonizing sample rates may not by itself remove confounding by device or site.
+
+\subsection{Implications for Model Evaluation}
+
+Metadata confounding in the Asthma Detection Dataset has several important implications for respiratory sound classification:
+
+\begin{itemize}
+    \item \textbf{Inflated Performance Metrics:} Models trained on confounded datasets may achieve high accuracy by recognizing device-specific or site-specific artifacts rather than pathological patterns. For instance, a model might learn that 44.1-kHz recordings are always ``healthy'' and 4-kHz recordings are often ``asthma,'' without learning discriminative acoustic features.
+    \item \textbf{Poor Generalization:} Models trained on confounded data may fail when deployed on new data from different devices or recording conditions, because the spurious associations do not hold in the new domain.
+    \item \textbf{Misleading Comparisons:} Comparing model performance on confounded datasets does not provide a fair assessment of algorithmic capability, as performance differences may reflect how well each model exploits the confounding rather than genuine disease discrimination.
+    \item \textbf{Need for Metadata-Aware Validation:} Evaluation protocols must account for metadata confounding by ensuring that training and test sets are balanced with respect to recording device, sampling rate, and anatomical location. Subject-level or group-level cross-validation mitigates some forms of leakage but does not address metadata confounding directly.
+    \item \textbf{Importance of External Validation:} Independent validation on datasets with different acquisition characteristics is essential to establish whether a model has learned pathological patterns rather than dataset-specific artifacts.
+\end{itemize}
+
+The present work addresses metadata confounding by interpreting performance separately by cohort and avoiding direct equivalence between different datasets. For the Asthma Detection Dataset, results are reported as an internal study of methods rather than clinical diagnostic validation. For other datasets, including ICBHI, KAUH, and BRACETS, subject-level or group-aware validation is employed to minimize leakage, and class-balanced metrics are reported alongside accuracy.
+
+\section{Probability Calibration in Medical AI}
+
+While deep learning models have achieved impressive classification accuracy across medical domains, their confidence estimates are often poorly calibrated. A predicted probability of 0.8 does not necessarily correspond to an 80\% chance of correctness. In clinical decision support, poorly calibrated confidence estimates can be as harmful as inaccurate predictions, as they may lead clinicians to over-trust incorrect predictions or under-trust correct ones. Probability calibration transforms model outputs so predicted probabilities more accurately reflect true likelihoods of correctness.
+
+\subsection{The Need for Calibration in Respiratory Sound Analysis}
+
+In automated respiratory sound analysis, probability calibration is particularly important for several reasons:
+
+\begin{itemize}
+    \item \textbf{Clinical Decision Support:} Clinicians rely on confidence estimates to prioritize cases, determine the need for additional testing, and make treatment decisions. Overconfident incorrect predictions could lead to missed diagnoses or unnecessary interventions, while underconfident correct predictions could result in delayed care.
+    \item \textbf{Multi-Branch Framework Integration:} The LungBeat-DLBEA framework employs disease-specific specialist branches (Obstructive, Restrictive, Infectious, Pleural, Vascular, and Neoplastic), each producing probability outputs. Combining these outputs through late fusion requires calibrated probabilities for meaningful and reliable integrated predictions.
+    \item \textbf{Patient-Level Aggregation:} When aggregating segment-level predictions to patient-level decisions, poorly calibrated probabilities can lead to erroneous conclusions, especially when combining predictions from multiple segments with varying confidence levels.
+    \item \textbf{Threshold Selection:} Clinical deployment often requires decision thresholds based on the desired tradeoff between sensitivity and specificity. Well-calibrated probabilities enable informed threshold selection and alignment with clinical requirements.
+\end{itemize}
+
+\subsection{Temperature Scaling}
+
+Temperature scaling is a post-hoc calibration method that introduces a single learnable parameter, $T$, to scale logits before applying the softmax function. Given model logits $\mathbf{z}=(z_1,\ldots,z_K)$ for $K$ classes, the calibrated probability for class $k$ is
+\begin{equation}
+    \hat{p}_k
+    = \operatorname{softmax}\!\left(\frac{\mathbf{z}}{T}\right)_k
+    = \frac{\exp(z_k/T)}{\sum_{j=1}^{K}\exp(z_j/T)}.
+\end{equation}
+When $T>1$, the softmax output becomes softer and more uniform, reducing overconfidence. When $0<T<1$, the output becomes sharper, increasing confidence. The temperature parameter is learned on a held-out calibration set by minimizing the negative log-likelihood (NLL) loss.
+
+Temperature scaling is particularly attractive for respiratory sound analysis because it is computationally efficient, requiring only one parameter; model-agnostic, as it can be applied to any model that produces logits; and theoretically grounded, with demonstrated effectiveness for calibrating deep neural networks across domains including medical imaging and natural language processing.
+
+In the LungBeat-DLBEA framework, temperature scaling is applied independently to each disease-specific specialist branch, allowing each branch to achieve calibration suited to its disease category and dataset characteristics.
+
+\subsection{Calibration Quality Metrics}
+
+Three complementary metrics are employed to assess probability calibration:
+
+\begin{enumerate}
+    \item \textbf{Negative Log-Likelihood (NLL):} NLL is a proper scoring rule that measures probabilistic prediction quality by computing the negative logarithm of the probability assigned to the true class. For a dataset with $N$ samples, it is defined as
+    \begin{equation}
+        \operatorname{NLL}
+        = -\frac{1}{N}\sum_{i=1}^{N}\log \hat{p}_{i,y_i},
+    \end{equation}
+    where $\hat{p}_{i,y_i}$ is the predicted probability assigned to the true class $y_i$ for sample $i$. Lower NLL indicates better probabilistic predictions. NLL penalizes overconfidence in incorrect predictions and underconfidence in correct predictions.
+
+    \item \textbf{Brier Score:} The Brier Score measures the mean squared difference between predicted probabilities and actual outcomes. For a multi-class classification problem with $K$ classes, it is defined as
+    \begin{equation}
+        \operatorname{Brier}
+        = \frac{1}{N}\sum_{i=1}^{N}\sum_{k=1}^{K}
+        \left(\hat{p}_{i,k}-\mathbb{1}[y_i=k]\right)^2,
+    \end{equation}
+    where $\mathbb{1}[y_i=k]$ equals 1 if the true class of sample $i$ is $k$ and 0 otherwise. Lower Brier scores indicate better probabilistic predictions. The multi-class score is bounded between 0 and 2.
+
+    \item \textbf{Expected Calibration Error (ECE):} ECE measures the difference between average confidence and accuracy across confidence bins. Predictions are partitioned into $M$ bins based on confidence, and ECE is calculated as
+    \begin{equation}
+        \operatorname{ECE}
+        = \sum_{m=1}^{M}\frac{n_m}{N}
+        \left|\operatorname{acc}(B_m)-\operatorname{conf}(B_m)\right|,
+    \end{equation}
+    where $n_m$ is the number of samples in bin $B_m$, $N$ is the total number of samples, $\operatorname{acc}(B_m)$ is accuracy in bin $m$, and $\operatorname{conf}(B_m)$ is average confidence in that bin. Lower ECE indicates closer agreement between model confidence and empirical accuracy.
+\end{enumerate}
+
+\subsection{Calibration in the LungBeat-DLBEA Framework}
+
+In the LungBeat-DLBEA framework, probability calibration is an integral component of inference. After training each disease-specific specialist model, temperature scaling is applied using a held-out calibration set, typically 10--20\% of the training data, to learn the optimal temperature parameter. The calibrated model is then evaluated on the test set using NLL, Brier Score, and ECE.
+
+Calibration is performed independently for each disease branch, allowing each specialist to achieve calibration suited to its disease category and dataset characteristics. The calibrated probabilities are then used for patient-level aggregation and late fusion, ensuring that integrated predictions are based on calibrated confidence estimates.
+
+The inclusion of probability calibration represents an advancement over respiratory sound analysis systems that typically report raw softmax probabilities without calibration. By ensuring that predicted probabilities more accurately reflect likelihoods of correctness, the framework aims to provide clinicians with more reliable decision support.
+
+\subsection{Literature on Calibration in Medical AI}
+
+The importance of probability calibration in medical AI has been increasingly recognized. Guo et al. \citeplaceholder{73} demonstrated that modern deep neural networks are poorly calibrated out of the box and that temperature scaling is an effective post-hoc calibration method. Their work has become a foundational reference for calibration research in medical AI.
+
+In medical imaging, studies have highlighted the importance of calibration for clinical decision support. In radiology, poorly calibrated models can lead to over-triage or under-triage of patients, with significant consequences for patient outcomes. Calibration has also been shown to improve the reliability of deep learning models for detecting diabetic retinopathy, pneumonia, and other conditions from medical images.
+
+In respiratory sound analysis, however, probability calibration has received relatively little attention. Most existing studies report raw accuracy, precision, recall, and F1-score without assessing the calibration quality of predicted probabilities. The present work addresses this gap by incorporating temperature scaling and calibration assessment into the LungBeat-DLBEA framework.
+
+\section{Summary and Identification of Research Gaps}
+
+The literature review reveals a mature understanding of individual components, including respiratory datasets, spectrogram generation, neural network architectures, and segmentation methods. However, critical gaps remain in synthesizing these components into a unified, clinically viable framework:
+
+\begin{itemize}
+    \item \textbf{Heterogeneity in Datasets and Disease Categories:} Existing studies emphasize different datasets, disease categories, recording conditions, and task definitions, making direct comparison difficult. The present work examines multiple disease cohorts using a common lung beat-oriented framework covering six major categories.
+    \item \textbf{Variation in Sound Analysis Units:} Studies use event-, cycle-, recording-, patient-, or subject-level analysis, and data-splitting strategies can affect evaluation and generalization. The present work uses lung beat-based segmentation with recording- or subject-level aggregation wherever applicable.
+    \item \textbf{Class Imbalance:} Class imbalance is a major challenge in sound analysis. The present work examines class-wise performance and class distributions separately for each disease cohort, including highly imbalanced cohorts.
+    \item \textbf{Spatial and Temporal Modeling:} CNN, CNN-LSTM, and attention mechanisms continue to be investigated, but no single architecture is universally optimal. The present work compares different modeling paradigms for each disease category.
+    \item \textbf{Generalization Across Datasets or Conditions:} Domain shift, recording-device variability, and inconsistent data splitting are significant challenges. The present work interprets performance separately by cohort and avoids treating results from different datasets as directly equivalent.
+    \item \textbf{Deployment-Oriented Interface:} Recent work emphasizes recording-level evaluation and domain-shift analysis. The present work supports recording- or subject-level inference and probability calibration.
+    \item \textbf{Task-Stratified Segmentation Evaluation:} Existing studies often conflate segmentation methods across evaluation tasks, leading to misleading performance comparisons. The present work distinguishes cycle detection, activity proposal, and recording-level classification.
+    \item \textbf{Dataset Confounding and Metadata Leakage:} Metadata confounding, such as sample rate correlated with disease class, has received insufficient attention. The present work audits dataset metadata and interprets results with appropriate caution.
+    \item \textbf{Probability Calibration:} The lack of probability calibration in existing respiratory sound analysis systems limits their clinical utility. The present work incorporates temperature scaling and calibration quality assessment.
+\end{itemize}
+
+The LungBeat-DLBEA framework is designed to bridge these gaps. By integrating lung beat-based segmentation, disease-specific deep learning architectures, probability calibration, subject-level and group-aware validation, and patient-level late fusion, the framework provides a comprehensive approach to automated analysis and prediction across six major lung disease categories.

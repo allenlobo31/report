@@ -1,60 +1,3 @@
-\documentclass[12pt,a4paper]{report}
-
-\usepackage[margin=1in,headheight=14pt,footskip=30pt]{geometry}
-\usepackage{fontspec}
-\setmainfont{Times New Roman}
-\usepackage{titlesec}
-\usepackage{setspace}
-\usepackage{enumitem}
-\usepackage{tabularx}
-\usepackage{booktabs}
-\usepackage{longtable}
-\usepackage{float}
-\usepackage{caption}
-\usepackage{ragged2e}
-\usepackage[hidelinks]{hyperref}
-\usepackage{microtype}
-
-\captionsetup{font=small,labelfont=bf,skip=4pt}
-\onehalfspacing
-\setlength{\parindent}{0pt}
-\setlength{\parskip}{4pt plus 1pt}
-\raggedbottom
-\tolerance=2000
-\emergencystretch=4em
-\hyphenpenalty=10000
-\exhyphenpenalty=10000
-\lefthyphenmin=3
-\righthyphenmin=3
-\setlength{\tabcolsep}{5pt}
-\renewcommand{\arraystretch}{1.05}
-\setlength{\intextsep}{4pt plus 1pt minus 1pt}
-\setlength{\textfloatsep}{4pt plus 1pt minus 1pt}
-\setlength{\floatsep}{4pt plus 1pt minus 1pt}
-
-\titleformat{\chapter}[block]
-  {\centering\bfseries\fontsize{16}{19}\selectfont}
-  {Chapter \thechapter:}{0.5em}{}
-\titlespacing*{\chapter}{0pt}{-20pt}{24pt}
-\titleformat{\section}
-  {\raggedright\bfseries\fontsize{14}{17}\selectfont}
-  {\thesection}{0.75em}{}
-\titlespacing*{\section}{0pt}{18pt}{8pt}
-\titleformat{\subsection}
-  {\bfseries\fontsize{12}{15}\selectfont}
-  {\thesubsection}{0.75em}{}
-\titlespacing*{\subsection}{0pt}{12pt}{6pt}
-
-\setlist[itemize]{leftmargin=1.5em,itemsep=4pt,topsep=4pt,partopsep=0pt,
-  labelindent=0pt,labelsep=0.5em}
-\setlist[enumerate]{leftmargin=1.8em,itemsep=5pt,topsep=5pt,partopsep=0pt,
-  labelindent=0pt,labelsep=0.5em,align=left}
-
-% Replace this with \cite{key} or a bibliography once reference details are supplied.
-\newcommand{\citeplaceholder}[1]{[#1]}
-
-\begin{document}
-
 \chapter{Introduction}
 
 \section{Global Burden and Clinical Significance of Respiratory Diseases}
@@ -316,5 +259,3 @@ Eight specific research objectives were defined, encompassing the design and dev
 The scope of the study was carefully defined, encompassing six disease categories, multiple publicly available respiratory sound datasets, multiple computational architectures (CNN, CNN-Attention, CNN-BiLSTM, LSTM, BiLSTM, EfficientNet-B0, ResNet18, ResNet50, DLBEA, and SVM), subject-level and group-aware validation strategies, and recording-level and patient-level aggregation strategies. Exclusions were also specified, including the absence of primary clinical data collection, multimodal physiological signals (except where contextualized by bimodal datasets), and hardware design or acoustic engineering of digital stethoscopes.
 
 The clinical, technical, and socio-economic significance of the research was discussed, highlighting the potential of the LungBeat-DLBEA framework to serve as a powerful Computer-Aided Diagnosis (CAD) decision-support tool, address critical methodological challenges in existing literature, and democratize access to expert-level pulmonary diagnostics through integration into telemedicine platforms.
-
-\end{document}
