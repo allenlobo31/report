@@ -1,0 +1,329 @@
+\chapter{Infectious, Pleural, Vascular, and Neoplastic Disease Classification}
+
+\section{Introduction to Objective 2}
+
+The second objective of this research extends the LungBeat-DLBEA (Multi Branch Lung Sound Analysis Framework) to four additional, clinically distinct disease categories: Infectious Diseases (Pneumonia and COVID-19), Vascular Diseases (Pulmonary Hypertension), Pleural Diseases (pleural rub and related abnormalities), and Neoplastic Diseases (lung cancer). While the Obstructive and Restrictive branches primarily address airflow limitation and parenchymal scarring, the diseases considered in this objective present different acoustic, physiological, and computational challenges.
+
+Infectious diseases often present with complex, overlapping acoustic signatures and severe class imbalance, requiring robust macro-averaged evaluation metrics. Vascular diseases manifest primarily through cardiopulmonary interactions, necessitating analysis of phonocardiograms rather than standard respiratory audio. Pleural diseases produce friction sounds that require high temporal fidelity and may benefit from recording-level aggregation. Neoplastic diseases are evaluated using cough sound spectrogram (CSI) images through the framework's image pathway, requiring group-aware evaluation to reduce subject-level data leakage.
+
+This chapter details the experimental setup, model evaluation, and analysis for each of these four branches, demonstrating the flexibility of the multi-specialist architecture.
+
+\section{Infectious Disease Branch: Handling Severe Class Imbalance}
+
+\subsection{Dataset Composition and the Challenge of Imbalance}
+
+The Infectious branch addresses multi-class classification of Healthy, Pneumonia, and COVID-19. The datasets used include the Pulmonary (Lungs) Sound Dataset, focusing on pneumonia, and the Corona Hack Respiratory Sound Dataset (CHRSD), focusing on COVID-19.
+
+The test set comprised 1,859 samples, distributed as follows:
+\begin{itemize}
+    \item COVID-19: 1,849 samples (99.46\%).
+    \item Pneumonia: 6 samples (0.32\%).
+    \item Healthy: 4 samples (0.22\%).
+\end{itemize}
+
+In such a highly skewed distribution, traditional accuracy can be misleading. A naive model predicting COVID-19 for every sample would achieve 99.46\% accuracy while failing to detect the minority classes. Therefore, evaluation employed macro-averaged Precision, Recall, and F1-Score, together with Balanced Accuracy, alongside standard accuracy and Cohen's Kappa \citeplaceholder{81}.
+
+\subsection{Model Selection and Experimental Results}
+
+Given the image-like nature of time-frequency representations and the need for spatial feature extraction, a standard Convolutional Neural Network (CNN) was selected as the specialist model for the Infectious branch.
+
+\textbf{Overall Performance Metrics:}
+\begin{itemize}
+    \item Balanced Accuracy: 99.95\%.
+    \item Macro Precision: 93.3\%.
+    \item Macro Recall: 94.4\%.
+    \item Macro F1-Score: 93.27\%.
+    \item Cohen's Kappa: 0.950.
+\end{itemize}
+
+\textbf{Detailed Misclassification Analysis:} The reported results for the 1,859 test samples were:
+\begin{itemize}
+    \item Healthy: 4 of 4 correctly classified (100\% recall).
+    \item Pneumonia: 5 of 6 correctly classified (83.3\% recall). One pneumonia sample was misclassified as Healthy.
+    \item COVID-19: 1,849 of 1,849 correctly classified (100\% recall).
+\end{itemize}
+
+The reported pneumonia misclassification illustrates the acoustic similarity that may occur between early-stage or mild pneumonia and normal vesicular breath sounds, particularly in the presence of background noise. The macro-averaged F1-score of 93.27\% indicates that the reported evaluation included strong performance on minority classes despite the severe imbalance.
+
+\subsection{ROC Analysis and Clinical Interpretation}
+
+The Receiver Operating Characteristic (ROC) analysis yielded Area Under the Curve (AUC) values of 1.000 for all three classes in the evaluated test set.
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.44\textwidth,height=0.29\textheight,keepaspectratio]{Image/5_1.png}
+\caption{Confusion matrix for the CNN specialist model on the Infectious branch, showing class-level predictions for Healthy, Pneumonia, and COVID-19.}
+\label{fig:infectious-confusion}
+\end{figure}
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.44\textwidth,height=0.29\textheight,keepaspectratio]{Image/5_2.png}
+\caption{ROC curves for the CNN specialist model on the Infectious branch, showing AUC values of 1.000 for all three classes on the evaluated test set.}
+\label{fig:infectious-roc}
+\end{figure}
+
+\textbf{Clinical Significance:} Macro-averaged recall of 94.4\% is relevant to infectious disease screening because missed pneumonia or COVID-19 cases may have significant patient-safety implications. These results should be interpreted in light of the highly imbalanced cohort and the small numbers of Healthy and Pneumonia test samples.
+
+\section{Vascular Disease Branch: Phonocardiogram Analysis}
+
+\subsection{Dataset and Modality Shift}
+
+The Vascular branch addresses classification of Pulmonary Hypertension, a condition affecting the pulmonary vasculature. Unlike branches that analyze respiratory audio (WAV files of lung sounds), this branch uses phonocardiogram (heart sound) recordings. The dataset comprised 102 original recordings sampled at 2,000 Hz, of which 60 samples were used for experimental evaluation.
+
+This modality shift requires the acoustic pathway to process lower-frequency cardiopulmonary acoustic signatures rather than higher-frequency respiratory adventitious sounds.
+
+\subsection{Multi-Model Evaluation}
+
+Given the relatively small dataset size (60 samples) and the distinctive nature of heart sound acoustics, four models were independently trained and evaluated:
+\begin{itemize}
+    \item CNN (Convolutional Neural Network).
+    \item ResNet18 (deep residual network).
+    \item ResNet50 (deeper residual network).
+    \item SVM (Support Vector Machine).
+\end{itemize}
+
+\subsection{Results and Interpretation of 100\% Accuracy}
+
+All four models achieved 100\% accuracy on the evaluated test set.
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.86\textwidth,height=0.34\textheight,keepaspectratio]{Image/5_3_1.png}
+\par\smallskip
+\includegraphics[width=0.86\textwidth,height=0.34\textheight,keepaspectratio]{Image/5_3_2.png}
+\caption{Confusion matrices for the CNN, ResNet18, ResNet50, and SVM models on the Vascular branch, presented in two parts. Both panels show the evaluated classifications for the four architectures.}
+\label{fig:vascular-confusion}
+\end{figure}
+
+\textbf{Critical Academic Interpretation:} While 100\% accuracy across four architectures is an exceptional result, it must be interpreted with caution. It indicates that none of the evaluated samples were misclassified under the specific experimental test conditions; it does not demonstrate that the models are universally perfect or ready for clinical deployment.
+
+The same result across CNN, ResNet18, ResNet50, and SVM suggests that the evaluated vascular classes were highly separable in the available dataset, rather than the outcome being specific to one complex architecture. Because the evaluation cohort is relatively small (60 samples), independent validation on a larger, multi-center dataset is required before clinical generalization can be established.
+
+\section{Pleural Disease Branch: Lung Beat versus Recording-Level Aggregation}
+
+\subsection{Dataset and Acoustic Characteristics}
+
+The Pleural branch focuses on classification of pleural rub and related pleural abnormalities. The dataset was the HLS-CMDS (Heart and Lung Sounds dataset), recorded from a clinical manikin using a digital stethoscope, and comprised 535 recordings. Evaluation was conducted on 501 independent test samples.
+
+Pleural rub is a grating, creaking sound produced by inflamed pleural surfaces rubbing together during respiration. It is transient and can occur at different points during the respiratory cycle, making it a challenging target for fixed-window segmentation and motivating adaptive ARCE segmentation.
+
+\subsection{Lung Beat-Level Classification}
+
+At the lung-beat level, using individual ARCE-extracted segments, multiple models were compared. ResNet18 emerged as the specialist model, achieving:
+\begin{itemize}
+    \item Accuracy: 87.23\%.
+    \item Precision: 88.55\%.
+    \item Recall: 87.23\%.
+    \item F1-Score: 86.14\%.
+    \item Balanced Accuracy: 78.33\%.
+\end{itemize}
+
+EfficientNet-B0 provided a comparable accuracy of 87.03\%, indicating that both residual networks and compound-scaled architectures performed effectively on the evaluated pleural friction sound data.
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=\textwidth,height=0.62\textheight,keepaspectratio]{Image/5_4.png}
+\caption{Pleural ResNet18 performance, including the confusion matrix, ROC curve, and Precision-Recall curve at the lung-beat level.}
+\label{fig:pleural-performance}
+\end{figure}
+
+\subsection{The Importance of Recording-Level Aggregation}
+
+The Pleural branch showed improved results through recording-level aggregation. A patient examination may yield a continuous recording from which multiple lung beats are extracted; combining predictions across these beats can produce a more stable recording-level result. Three strategies were evaluated:
+\begin{itemize}
+    \item Mean probability aggregation: 90\% recording-level accuracy.
+    \item Majority voting: 90\% recording-level accuracy.
+    \item Maximum probability aggregation: 90.48\% balanced accuracy and 95.77\% ROC-AUC, with 100\% sensitivity for the pleural class in the reported evaluation.
+\end{itemize}
+
+Maximum probability aggregation may capture a distinctive pleural sound present in an individual lung beat that could be diluted by averaging. The reported sensitivity is specific to the evaluated data and should be independently validated.
+
+\subsection{The Validation Trap: Independent Evaluation}
+
+A methodological lesson from the Pleural branch concerns reliance on validation metrics alone. A separate recording-level CNN-BiLSTM model achieved 100\% validation performance during training. On the independent test set, its accuracy was 83.33\%.
+
+This discrepancy illustrates that validation performance alone is insufficient for estimating clinical utility. Models may overfit to noise profiles, device characteristics, or patient demographics in a validation set. Separating validation data from independent testing helps evaluate generalization; the reported ResNet18 results (87.23\% at the lung-beat level and 90.48\% balanced accuracy at the recording level) should likewise be interpreted in the context of their evaluation protocol.
+
+\section{Neoplastic Disease Branch: Image Pathway and Group-Aware Evaluation}
+
+\subsection{Modality Shift: From Audio to Spectrogram Images}
+
+The Neoplastic branch departs from the acoustic pathway used in the other branches. Rather than processing raw respiratory WAV files, it uses the framework's Image Pathway to analyze Cough Sound Spectrogram (CSI) images for lung cancer detection.
+
+The dataset comprised 54 spectrograms derived from cough sound recordings:
+\begin{itemize}
+    \item Lung Cancer: 30 spectrograms.
+    \item Normal: 24 spectrograms.
+\end{itemize}
+
+This relatively small dataset requires architectures capable of extracting discriminative features from limited image data while preventing subject-level data leakage.
+
+\subsection{Group-Aware Evaluation Strategy}
+
+A methodological component of the Neoplastic branch is group-aware evaluation. Multiple cough samples may originate from the same patient. A standard random split could distribute samples from one subject across training and test sets, creating leakage in which the model learns patient-specific acoustic signatures rather than generalizable disease patterns.
+
+\textbf{Group-Aware Partitioning Protocol:}
+\begin{enumerate}
+    \item \textbf{Subject Identification:} Trace all spectrograms to their source subjects.
+    \item \textbf{Group Formation:} Group together samples from the same subject.
+    \item \textbf{Stratified Splitting:} Partition data so all samples from a subject occur exclusively in either training or testing, never both.
+    \item \textbf{Leakage Prevention:} Evaluate performance on subjects held out from training.
+\end{enumerate}
+
+\subsection{Multi-Model Evaluation Under Group-Aware Conditions}
+
+Three models were independently trained and evaluated under the group-aware partitioning strategy:
+\begin{itemize}
+    \item Group-Aware ResNet18: Deep residual network adapted for the CSI image domain.
+    \item Group-Aware ResNet50: Deeper residual network variant.
+    \item ResNet50 Feature-Based SVM: Support Vector Machine trained on features extracted by ResNet50.
+\end{itemize}
+
+\subsection{Results: Complete Separation Under Group-Aware Evaluation}
+
+The Group-Aware ResNet18 achieved the following reported results:
+\begin{itemize}
+    \item Accuracy: 100\%.
+    \item Precision: 100\%.
+    \item Recall: 100\%.
+    \item F1-Score: 100\%.
+\end{itemize}
+
+The model achieved no misclassifications on the evaluated group-aware test set. ResNet50 and the ResNet50+SVM hybrid also achieved 100\% accuracy under the same evaluation conditions.
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.44\textwidth,height=0.29\textheight,keepaspectratio]{Image/5_5.png}
+\caption{Confusion matrix for the group-aware ResNet18 specialist model on the Neoplastic branch, showing classification of lung cancer and normal cough sound spectrograms on the evaluated group-aware test set.}
+\label{fig:neoplastic-confusion}
+\end{figure}
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.44\textwidth,height=0.29\textheight,keepaspectratio]{Image/5_6.png}
+\caption{ROC curve for the group-aware ResNet18 specialist model on the Neoplastic branch, showing an AUC of 1.000 on the evaluated group-aware test set.}
+\label{fig:neoplastic-roc}
+\end{figure}
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.88\textwidth,height=0.58\textheight,keepaspectratio]{Image/5_7.png}
+\caption{Precision-Recall curve for the group-aware ResNet18 specialist model on the Neoplastic branch, showing performance on the evaluated group-aware test set.}
+\label{fig:neoplastic-pr}
+\end{figure}
+
+\subsection{Critical Academic Interpretation of 100\% Performance}
+
+The reported 100\% performance across the three models requires cautious interpretation:
+\begin{itemize}
+    \item \textbf{Evaluated Test Set:} The result describes performance on the evaluated group-aware test set, not universal clinical-level accuracy. Group-aware splitting reduces subject-level leakage but does not guarantee generalization to new populations.
+    \item \textbf{Small Dataset:} With only 54 spectrograms (30 lung cancer and 24 normal), the dataset is limited. Complete separation suggests the evaluated classes were distinguishable under the specific experimental conditions.
+    \item \textbf{Consistency Across Models:} The same accuracy across ResNet18, ResNet50, and ResNet50+SVM suggests class separability in this dataset, rather than unique superiority of one architecture.
+    \item \textbf{External Validation:} Independent validation on larger, multi-center datasets with diverse patient demographics and recording conditions is needed before clinical deployment.
+\end{itemize}
+
+Group-Aware ResNet18 was selected as the Neoplastic specialist based on its reported performance and computational efficiency.
+
+\section{Comprehensive Comparative Analysis Across All Four Branches}
+
+The results for the four branches addressed in Objective 2 indicate that no single model architecture was universally optimal across all disease categories. This supports evaluating specialist architectures separately for each branch.
+
+\subsection{Consolidated Performance Summary}
+
+\begin{table}[H]
+\centering
+\begingroup
+\fontsize{8.5}{10}\selectfont
+\setlength{\tabcolsep}{3pt}
+\renewcommand{\arraystretch}{1.1}
+\caption{Consolidated performance summary for Objective 2 disease branches}
+\label{tab:objective2-summary}
+\begin{tabularx}{\textwidth}{
+    >{\RaggedRight\arraybackslash}p{0.17\textwidth}
+    >{\RaggedRight\arraybackslash}p{0.17\textwidth}
+    >{\RaggedRight\arraybackslash}p{0.15\textwidth}
+    >{\RaggedRight\arraybackslash}p{0.31\textwidth}
+    >{\RaggedRight\arraybackslash}X}
+\toprule
+\textbf{Disease Branch} & \textbf{Specialist Model} & \textbf{Test Cohort} & \textbf{Reported Metrics} & \textbf{Evaluation Strategy} \\
+\midrule
+Infectious & CNN & 1,859 samples & Accuracy / balanced accuracy: 99.95\%*; macro-F1: 93.27\%; macro recall: 94.4\% & Class-balanced metrics \\
+\midrule
+Vascular & CNN, ResNet18, ResNet50, SVM & 60 samples & Accuracy: 100\% for each model; other metrics not reported & Small-cohort evaluation \\
+\midrule
+Pleural (lung beat) & ResNet18 & 501 samples & Accuracy: 87.23\%; balanced accuracy: 78.33\%; recall: 87.23\% & Independent test set \\
+\midrule
+Pleural (recording) & ResNet18 & 501 recordings & Balanced accuracy: 90.48\%; ROC-AUC: 95.77\%; pleural recall: 100\% & Recording-level max probability \\
+\midrule
+Neoplastic & Group-aware ResNet18 & 54 spectrograms & Accuracy, precision, recall, F1: 100\% & Group-aware evaluation \\
+\bottomrule
+\end{tabularx}
+\endgroup
+\end{table}
+
+\textbf{Note:} For the Infectious branch, the source reports 99.95\% accuracy on a highly imbalanced test set. Macro-F1 (93.27\%) and macro recall (94.4\%) provide a more representative assessment of minority-class performance. The supplied text and Figure 5.1 show different COVID-19 sample counts; see the figure and source data when finalizing this result.
+
+\subsection{Architectural Selection Rationale}
+
+The comparative analysis suggests the following branch-specific selection rationale:
+\begin{itemize}
+    \item \textbf{CNN for Infectious Diseases:} The CNN was selected for classifying Healthy, Pneumonia, and COVID-19 from highly imbalanced data. Macro-averaged metrics were used to assess minority-class performance alongside accuracy.
+    \item \textbf{ResNet18 for Pleural Diseases:} ResNet18 achieved 87.23\% accuracy at the lung-beat level. Maximum-probability recording-level aggregation was reported to achieve 90.48\% balanced accuracy, 95.77\% ROC-AUC, and 100\% sensitivity for the pleural class in the evaluated data.
+    \item \textbf{Multiple Models for Vascular Diseases:} CNN, ResNet18, ResNet50, and SVM all achieved 100\% accuracy on the evaluated phonocardiogram samples. This suggests separability in the available dataset, not general model superiority.
+    \item \textbf{Group-Aware ResNet18 for Neoplastic Diseases:} ResNet18 achieved complete separation on the evaluated group-aware test set. The group-aware partitioning reduces subject-level leakage, but does not establish universal clinical generalization.
+\end{itemize}
+
+\subsection{Validation Strategy Adaptation}
+
+The four branches employed different evaluation strategies based on dataset characteristics:
+\begin{itemize}
+    \item \textbf{Infectious Branch:} Class-balanced evaluation with macro-averaged metrics to address severe imbalance.
+    \item \textbf{Vascular Branch:} Small-cohort evaluation with cautious interpretation of 100\% results.
+    \item \textbf{Pleural Branch:} Independent test evaluation with recording-level aggregation and comparison against validation performance.
+    \item \textbf{Neoplastic Branch:} Group-aware evaluation to reduce subject-level data leakage.
+\end{itemize}
+
+This adaptive approach is intended to make the reported metrics more meaningful for the datasets and tasks under study.
+
+\subsection{The Validation Trap: Lessons from the Pleural Branch}
+
+A recording-level CNN-BiLSTM model achieved 100\% validation performance but 83.33\% accuracy on the independent Pleural test set. This 16.67 percentage-point gap highlights:
+\begin{itemize}
+    \item \textbf{Overfitting to Validation Data:} Models may adapt to noise profiles, device characteristics, or patient demographics present in the validation set.
+    \item \textbf{Insufficiency of Validation-Only Metrics:} Validation performance alone is insufficient for estimating clinical utility.
+    \item \textbf{Importance of Independent Testing:} A separate test set provides evidence about generalization beyond the data used during model selection.
+\end{itemize}
+
+This finding reinforces the need for rigorous, leakage-aware evaluation across disease branches.
+
+\subsection{Recording-Level Aggregation Benefits}
+
+The Pleural branch demonstrated the following reported results through recording-level aggregation:
+\begin{itemize}
+    \item Lung-beat level: 87.23\% accuracy and 78.33\% balanced accuracy.
+    \item Recording level with maximum probability: 90.48\% balanced accuracy, 95.77\% ROC-AUC, and 100\% sensitivity for the pleural class on the evaluated data.
+\end{itemize}
+
+Maximum probability aggregation may capture a distinctive pleural rub in an individual lung beat that could be diluted by averaging. The reported sensitivity remains specific to the evaluation cohort.
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=\textwidth,height=0.66\textheight,keepaspectratio]{Image/5_8.png}
+\caption{Consolidated disease-wise comparative performance of evaluated models for the four branches addressed in Objective 2, illustrating selection of specialist architectures for each disease category.}
+\label{fig:objective2-comparison}
+\end{figure}
+
+\section{Summary of Objective 2}
+
+This chapter presented the experimental setup, results, and analysis for the Infectious, Pleural, Vascular, and Neoplastic branches of the LungBeat-DLBEA framework. The key findings are:
+\begin{itemize}
+    \item \textbf{Infectious Branch:} CNN achieved the reported 99.95\% balanced accuracy and 93.27\% macro F1-score for classifying Healthy, Pneumonia, and COVID-19 despite severe class imbalance. Macro-averaged metrics provide a more representative assessment of minority-class performance.
+    \item \textbf{Vascular Branch:} CNN, ResNet18, ResNet50, and SVM each achieved 100\% accuracy on the evaluated phonocardiogram samples. This result indicates separability in the evaluated data, not universal model superiority; larger independent validation is needed.
+    \item \textbf{Pleural Branch:} ResNet18 achieved 87.23\% accuracy at the lung-beat level. Maximum-probability recording-level aggregation was reported to achieve 90.48\% balanced accuracy and 100\% sensitivity on the evaluated cohort. The difference between validation and independent test performance for CNN-BiLSTM highlights the importance of independent evaluation.
+    \item \textbf{Neoplastic Branch:} Group-aware ResNet18 achieved 100\% accuracy, precision, recall, and F1-score on the evaluated group-aware test set. The result is not evidence of universal clinical accuracy.
+    \item \textbf{Multi-Specialist Evaluation:} Results support branch-specific model selection: CNN for Infectious, ResNet18 for Pleural and Neoplastic, and comparable results across the evaluated Vascular models.
+    \item \textbf{Adaptive Validation:} Evaluation used class-balanced metrics for imbalanced data, group-aware evaluation for subject-dependent data, and independent testing with recording-level aggregation for continuous recordings.
+\end{itemize}
+
+These results extend the LungBeat-DLBEA evaluation to four additional disease categories, complementing the Obstructive and Restrictive branches addressed in Objective 1. The following chapter extends the framework to probability calibration and patient-level late fusion.
