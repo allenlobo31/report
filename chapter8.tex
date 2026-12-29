@@ -1,0 +1,66 @@
+\chapter{Conclusion and Future Work}
+
+\section{Introduction and Summary of the Research}
+
+Respiratory diseases and cardiopulmonary abnormalities constitute a major global health burden, traditionally requiring specialized equipment and expert clinical opinion for accurate diagnosis. While respiratory sounds contain rich diagnostic information, manual auscultation is highly subjective, and existing automated computational approaches often suffer from rigid segmentation, monolithic classification architectures, and evaluation practices vulnerable to data leakage.
+
+To address these challenges, this thesis proposed, developed, and systematically evaluated the LungBeat-DLBEA framework, also designated as the Multi Branch Lung Sound Analysis Framework (MBLSAF). The central premise of this research was that respiratory sound analysis benefits from decomposing continuous recordings into short, physiologically meaningful computational units termed lung beats, and from deploying disease-specific specialist models rather than a single universal architecture. Furthermore, a companion task-stratified segmentation study established that segmentation methods must be evaluated against task-appropriate reference definitions rather than ranked universally. Across six disease categories---Obstructive, Restrictive, Infectious, Pleural, Vascular, and Neoplastic---the framework demonstrated promising performance under the evaluated datasets and protocols.
+
+\section{Achievement of Research Objectives}
+
+The research was executed through three primary objectives, each addressed with specific empirical outcomes.
+
+\textbf{Objective 1: Obstructive and Restrictive Disease Classification}
+
+This objective focused on developing disease-specific architectures for the two most prevalent respiratory categories. For the Obstructive branch, the hybrid CNN-BiLSTM architecture was selected as the specialist, achieving 86.72\% test accuracy and 84.76\% balanced accuracy. Recording-level aggregation further improved performance to 90\% accuracy, demonstrating the benefit of consolidating segment-level predictions. For the Restrictive/ILD branch, ResNet-18 was selected, achieving 96.88\% accuracy and 100\% sensitivity under five-fold subject-level cross-validation. No ILD-positive subjects were missed within the evaluated cohort; this result is cohort-specific and requires further validation.
+
+\textbf{Objective 2: Extension to Infectious, Pleural, Vascular, and Neoplastic Diseases}
+
+This objective expanded the framework to four additional clinical domains. The Infectious branch utilized a CNN specialist to handle severe class imbalance, achieving 99.95\% balanced accuracy and a 93.27\% macro F1-score. The Pleural branch employed ResNet-18, achieving 87.23\% lung-beat accuracy; recording-level maximum-probability aggregation was associated with 90.48\% balanced accuracy and 100\% Pleural sensitivity. For the Vascular and Neoplastic branches, multiple models achieved 100\% accuracy on their respective evaluated cohorts. These results indicate high separability under the specific experimental conditions and do not establish universal clinical performance; further external validation is required.
+
+\textbf{Objective 3: Probability Calibration and Patient-Level Late Fusion}
+
+This objective addressed the reliability of confidence estimates and multi-branch integration. Probability calibration was implemented using temperature scaling, with quality assessed via Negative Log-Likelihood (NLL), Brier Score, and Expected Calibration Error (ECE). Patient-level late fusion combined probability outputs from the Obstructive and Restrictive branches, revealing complementary prediction patterns without forcing patients into a single disease category. This fusion was designated as exploratory patient-level analysis, reflecting the limited two-branch overlap cohort and the absence of independent ground-truth fusion labels.
+
+\section{Key Contributions of the Thesis}
+
+The contributions of this research span methodological design, experimental practice, and critical evaluation:
+\begin{enumerate}
+    \item \textbf{Lung Beat-Oriented Multi-Specialist Framework:} Established a coherent pipeline utilizing ARCE-based extraction of informative respiratory regions, followed by disease-specific log-mel spectrogram generation and independent specialist classification.
+    \item \textbf{Empirical Demonstration of Architectural Specialization:} Model selection varied across the evaluated tasks: CNN-BiLSTM for Obstructive diseases, ResNet-18 for Restrictive and Pleural diseases, and CNN for Infectious diseases. These findings support task-specific model selection but do not establish that specialized models universally outperform a single architecture.
+    \item \textbf{Leakage-Aware Validation:} Implemented subject-level five-fold validation and group-aware partitioning to reduce data leakage. The framework also highlighted the ``validation trap,'' where a model reaching 100\% validation performance dropped to 83.33\% on independent test data.
+    \item \textbf{Task-Stratified Segmentation Evaluation:} Evaluated segmentation methods against task-appropriate references. ARCE-HS3 improved micro-F1 at IoU 0.3 but underperformed fixed windows at IoU 0.5, and the learned Q-CAST detector did not outperform a validation-tuned fixed baseline. These findings establish useful benchmarks and demonstrate the importance of evaluation configuration.
+    \item \textbf{Class-Balanced Evaluation and Aggregation:} Prioritized macro-averaged metrics and balanced accuracy to provide context for class imbalance, while utilizing hierarchical prediction aggregation to stabilize recording-level outputs.
+\end{enumerate}
+
+\section{Clinical and Technical Significance}
+
+\textbf{Clinical Significance:} The framework explores the potential for an automated, objective screening layer to flag diverse pulmonary patterns. The high sensitivities reported for the Restrictive and Pleural branches apply to their evaluated cohorts and should not be interpreted as evidence of clinical performance without further validation. Probability calibration provides a means of characterizing confidence estimates, but does not by itself establish clinical reliability.
+
+\textbf{Technical Significance:} The thesis contributes a modular architecture in which preprocessing, segmentation, classification, and calibration can be examined as distinct components. The structured JSON output supports potential downstream integration with electronic health records. The task-stratified segmentation study further demonstrates that apparent methodological superiority can depend on evaluation configuration, underscoring the importance of tuned baselines and multi-threshold reporting.
+
+\section{Limitations of the Current Study}
+
+While the LungBeat-DLBEA framework demonstrates promising results on the evaluated datasets, several limitations must be acknowledged:
+\begin{enumerate}
+    \item \textbf{Dataset Heterogeneity and Real-World Noise:} The framework was evaluated on publicly available datasets with varying recording conditions. Its robustness against severe, unstructured ambient noise typical of real-world intensive care units requires further investigation.
+    \item \textbf{Small Cohort Sizes:} The Vascular and Neoplastic branches achieved 100\% accuracy on relatively small evaluation cohorts (60 and 54 samples, respectively). These results are bounded to the evaluated cohorts and require validation on larger datasets.
+    \item \textbf{Exploratory Late Fusion:} The patient-level late-fusion analysis is exploratory. Due to the limited size of the two-branch overlap cohort, the fused outputs are interpreted as model confidence scores rather than clinically validated probabilities.
+    \item \textbf{Offline Computational Pipeline:} The current implementation operates as an offline analytical pipeline. The computational overhead of multi-stage ARCE segmentation and deep specialist inference has not yet been optimized for real-time, low-power edge deployment.
+\end{enumerate}
+
+\section{Future Scope and Directions}
+
+To transition the LungBeat-DLBEA framework from a computational prototype toward a clinically evaluated decision-support tool, future research should focus on the following directions:
+\begin{enumerate}
+    \item \textbf{Multi-Center External Clinical Validation:} Validate the framework on larger, multi-center clinical datasets acquired in real-world hospital settings to assess generalization across patient demographics and digital stethoscope hardware.
+    \item \textbf{Edge Computing and Real-Time Deployment:} Optimize the framework for edge deployment using model quantization, network pruning, and knowledge distillation to enable real-time, point-of-care assistance on digital stethoscopes.
+    \item \textbf{Multimodal Data Fusion:} Integrate acoustic features with other physiological signals, such as Electrical Impedance Tomography (EIT) data, pulse oximetry, and spirometry, to investigate a more comprehensive multimodal diagnostic system.
+    \item \textbf{Explainable AI (XAI):} Integrate techniques such as Grad-CAM and SHAP to visualize time-frequency regions of log-mel spectrograms that influence specialist model decisions, thereby supporting clinical interpretability.
+\end{enumerate}
+
+\section{Final Concluding Remarks}
+
+The proposed LungBeat-DLBEA framework addresses methodological challenges in automated respiratory sound analysis. By decomposing continuous audio into physiologically meaningful lung beats and deploying a multi-specialist architecture, this research demonstrates the feasibility of disease-specific modeling across diverse tasks. Leakage-aware validation, class-balanced evaluation, hierarchical prediction aggregation, and probability calibration contribute to a more rigorous analysis of model outputs, while their clinical reliability remains to be established through further validation.
+
+The LungBeat-DLBEA framework provides a computational foundation for further research into computer-aided auscultation. External validation, prospective evaluation, and hardware optimization are necessary before widespread medical application can be considered. This work offers a pathway for developing accessible respiratory assessment tools while recognizing the evidence still needed to support clinical use.
