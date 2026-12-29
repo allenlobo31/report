@@ -62,7 +62,7 @@
 
 \newcolumntype{Y}{>{\justifying\arraybackslash}X}
 \newcolumntype{C}{>{\centering\arraybackslash}X}
-\newcommand{\citeplaceholder}[1]{[#1]}
+\newcommand{\citeplaceholder}[1]{\cite{ref#1}}
 \newcounter{algorithm}[chapter]
 \renewcommand{\thealgorithm}{\thechapter.\arabic{algorithm}}
 
@@ -76,5 +76,6 @@
 \input{chapter6}
 \input{chapter7}
 \input{chapter8}
+\input{references}
 
 \end{document}
