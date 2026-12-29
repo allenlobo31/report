@@ -10,6 +10,7 @@
 *.out
 *.synctex.gz
 *.toc
+/build/
 
 # Editor and temporary files
 *~
